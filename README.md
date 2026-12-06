@@ -20,6 +20,7 @@ src/
   figuras.py          figuras de la memoria
   app.py              dashboard (Plotly Dash)
   portal_cenace.py    descarga y lectura del portal de Información Operativa
+  situacion.py        semáforo de la situación actual (mes en curso frente al mismo mes de años anteriores)
   vigilancia.py       vigilancia diaria con p-valores conformes (versión inicial)
 tests/                pruebas automáticas (pytest)
 data/
@@ -46,7 +47,7 @@ python src/sensibilidad.py data/procesado
 python src/figuras.py      data/procesado docs/figuras
 
 # Dashboard
-python src/app.py data/procesado        # http://127.0.0.1:8050
+python src/app.py data/procesado data/portal   # http://127.0.0.1:8050
 
 # Vigilancia diaria (también la ejecuta GitHub Actions dos veces al día)
 python src/portal_cenace.py data/portal
