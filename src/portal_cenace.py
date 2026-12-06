@@ -138,17 +138,67 @@ def leer_html(html: str, fecha_captura: dt.datetime) -> dict[str, pd.DataFrame]:
             "curvas": pd.DataFrame(curvas), "demanda": pd.DataFrame(demanda)}
 
 
+def _cadena_completa(host: str, puerto: int = 443, max_niveles: int = 3) -> str:
+    """Devuelve la ruta de un archivo PEM con las autoridades raíz de certifi más los certificados intermedios del
+    servidor, descargados de la dirección que el propio certificado indica (extensión AIA, «CA Issuers»).
+
+    El servidor de CENACE no envía su certificado intermedio. Los navegadores lo completan solos, pero Python no, y
+    la verificación falla con «unable to get local issuer certificate». Esta función completa la cadena; la conexión
+    se sigue verificando contra las raíces de confianza, así que no se desactiva ninguna comprobación de seguridad.
+    """
+    import socket
+    import ssl
+    import tempfile
+    import urllib.request
+
+    import certifi
+
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE  # solo para leer el certificado del servidor; no se envían datos
+    with socket.create_connection((host, puerto), timeout=30) as sock:
+        with ctx.wrap_socket(sock, server_hostname=host) as ssock:
+            der = ssock.getpeercert(binary_form=True)
+
+    intermedios = []
+    for _ in range(max_niveles):
+        m = re.search(rb"http://[\x21-\x7e]+?\.(?:crt|cer|der)", der)
+        if not m:
+            break
+        with urllib.request.urlopen(m.group(0).decode(), timeout=30) as r:
+            der = r.read()
+        if der.lstrip().startswith(b"-----BEGIN"):
+            pem = der.decode()
+            der = ssl.PEM_cert_to_DER_cert(pem)
+        else:
+            pem = ssl.DER_cert_to_PEM_cert(der)
+        intermedios.append(pem)
+
+    destino = Path(tempfile.gettempdir()) / f"cadena_{host}.pem"
+    destino.write_text(Path(certifi.where()).read_text() + "\n" + "\n".join(intermedios))
+    return str(destino)
+
+
 def descargar(url: str = URL, intentos: int = 3, pausa: int = 20) -> str:
     """Descarga la página identificándose como proyecto académico, con reintentos espaciados."""
     import requests
+    from urllib.parse import urlparse
     contacto = os.environ.get("CONTACTO_TFM", "").strip() or "investigacion academica"
     cabeceras = {"User-Agent": f"tfm-anomalias-sni/1.0 (+https://github.com; {contacto})"}
+    verificar: bool | str = True
     for i in range(intentos):
         try:
-            r = requests.get(url, headers=cabeceras, timeout=60)
+            r = requests.get(url, headers=cabeceras, timeout=60, verify=verificar)
             r.raise_for_status()
             r.encoding = "utf-8"
             return r.text
+        except requests.exceptions.SSLError as e:
+            if verificar is not True or i == intentos - 1:
+                raise
+            print(f"Cadena de certificados incompleta ({e}); se completa con el intermedio publicado por la CA",
+                  file=sys.stderr)
+            u = urlparse(url)
+            verificar = _cadena_completa(u.hostname, u.port or 443)
         except Exception as e:  # noqa: BLE001
             if i == intentos - 1:
                 raise
