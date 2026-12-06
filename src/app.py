@@ -1,7 +1,7 @@
 """Dashboard (Plotly Dash) orientado a las tareas de evaluación del TFM.
 
-Ejecutar desde la carpeta del proyecto:  python src/app.py data   ->  http://127.0.0.1:8050
-Todas las series son mensuales. Cada vista indica qué pregunta responde y cómo se lee."""
+Ejecutar desde la carpeta del proyecto:  python src/app.py   ->  http://127.0.0.1:8050
+La sección 0 usa las capturas diarias del portal de CENACE (data/portal); el resto, series mensuales. Cada vista indica qué pregunta responde y cómo se lee."""
 import sys, pathlib
 import pandas as pd, numpy as np
 import plotly.graph_objects as go
@@ -9,6 +9,7 @@ from dash import Dash, dcc, html, Input, Output
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from detectar import RACIONAMIENTOS
+import situacion as sit
 
 D = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path('data/procesado')
 panel = pd.read_csv(D / 'panel_consolidado.csv', parse_dates=['mes'], index_col='mes')
@@ -20,6 +21,7 @@ hid = centrales[centrales['Tipo Central'] == 'Hidráulica'].pivot_table(index='m
 REF = hid.loc['2019':'2022'].groupby(hid.loc['2019':'2022'].index.month).median()  # mediana por mes del año
 PRINCIPALES = hid.sum().nlargest(8).index.tolist()
 sens = pd.read_csv(D / 'sensibilidad.csv') if (D / 'sensibilidad.csv').exists() else None
+PORTAL = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else D.parent / 'portal'  # capturas diarias del portal
 
 MES_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 AZUL, NARANJA, GRIS_TXT = '#257de0', '#f47230', '#666'
@@ -184,6 +186,154 @@ def ayuda(pregunta, lectura):
                     style={'color': '#444', 'fontSize': '14px', 'background': '#f7f7f7', 'padding': '8px 12px',
                            'borderRadius': '6px', 'marginBottom': '6px'})
 
+
+# ---------------------------------------------------------------- Situación actual (capturas del portal de CENACE)
+COLOR_FUENTE = {'Hidráulica': '#257de0', 'Térmica': '#f47230', 'No convencional': '#00b894', 'Importación': '#f2a600'}
+ESTADO = {'verde': ('#0aac23', '✓', '#ffffff'), 'ambar': ('#fbb315', '▲', '#0b0b0b'),
+          'rojo': ('#dc3c3d', '✕', '#ffffff'), 'gris': ('#9c9c9c', '…', '#ffffff')}
+
+def num_es(x, dec=1):
+    return f'{x:,.{dec}f}'.replace(',', ' ').replace('.', ',')
+
+def tarjeta(ind, valor_txt, subtitulo):
+    color, icono, tinta = ESTADO[ind.estado]
+    return html.Div(style={'flex': '1', 'minWidth': '240px', 'border': '1px solid #e7e7e7', 'borderRadius': '10px',
+                           'padding': '14px 16px', 'background': '#fff'}, children=[
+        html.Div(ind.nombre, style={'fontSize': '14px', 'color': '#666'}),
+        html.Div(valor_txt, style={'fontSize': '34px', 'fontWeight': '600', 'margin': '4px 0', 'color': '#191919'}),
+        html.Div(subtitulo, style={'fontSize': '13px', 'color': '#666', 'marginBottom': '8px'}),
+        html.Span(f'{icono}  {ind.etiqueta}', style={'background': color, 'color': tinta, 'padding': '3px 10px',
+                                                   'borderRadius': '12px', 'fontSize': '13px', 'fontWeight': '600'}),
+        html.P(ind.detalle, style={'fontSize': '13px', 'color': '#444', 'margin': '10px 0 0'})])
+
+def fig_hidro_habitual(valor_mes, fecha_mes, dias):
+    """Cuota hidráulica de los últimos 36 meses frente al rango histórico de cada mes del año."""
+    s = panel['cuota_hidraulica'].dropna() * 100
+    base = s[s.index.year < fecha_mes.year]  # años completos anteriores, como en el semáforo
+    estad = base.groupby(base.index.month).agg(['min', 'median', 'max'])
+    meses = pd.date_range(fecha_mes.to_period('M').start_time - pd.DateOffset(months=35), fecha_mes.to_period('M').start_time, freq='MS')
+    b = estad.reindex(meses.month).set_index(meses)
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=b.index, y=b['max'], line=dict(width=0), hoverinfo='skip', showlegend=False))
+    fig.add_trace(go.Scatter(x=b.index, y=b['min'], fill='tonexty', fillcolor='rgba(37,125,224,0.12)', line=dict(width=0),
+                             name=f'Rango habitual ({base.index.year.min()}-{base.index.year.max()}, mismo mes)', hoverinfo='skip'))
+    fig.add_trace(go.Scatter(x=b.index, y=b['median'], line=dict(color='#84b9f3', width=1.5, dash='dot'),
+                             name='Mediana de ese mes', hovertemplate='Mediana habitual: %{y:.1f} %<extra></extra>'))
+    real = s[s.index >= meses[0]]
+    fig.add_trace(go.Scatter(x=real.index, y=real, mode='lines+markers', line=dict(color='#257de0', width=2),
+                             marker=dict(size=7), name='Mes cerrado (informe de CENACE)',
+                             customdata=[mes_txt(m) for m in real.index],
+                             hovertemplate='%{customdata}: %{y:.1f} %<extra></extra>'))
+    x_act = fecha_mes.to_period('M').start_time
+    fig.add_trace(go.Scatter(x=[x_act], y=[valor_mes * 100], mode='markers+text', name='Mes en curso (portal)',
+                             marker=dict(size=12, color='#fff', line=dict(color='#257de0', width=2.5)),
+                             text=[f'{mes_txt(x_act)}: {num_es(valor_mes * 100)} %<br>({dias} días)'],
+                             textposition='middle left', textfont=dict(size=12, color='#191919'),
+                             hovertemplate=f'{mes_txt(x_act)} (1-{dias}): %{{y:.1f}} %<extra></extra>'))
+    for n, i, f in RACIONAMIENTOS:
+        if pd.Timestamp(f) >= meses[0]:
+            fig.add_vrect(x0=i, x1=f, fillcolor='#e6e6e6', line_width=0, layer='below',
+                          annotation_text=f'{n}', annotation_position='top left', annotation_font_size=11)
+    eje_meses(fig, meses[0] - pd.DateOffset(days=15), x_act + pd.DateOffset(days=20), cada=3)
+    fig.update_yaxes(title='% de la producción', ticksuffix=' %', gridcolor='#f0f0f0')
+    fig.update_layout(height=380, margin=dict(l=60, r=20, t=30, b=40), plot_bgcolor='white',
+                      legend=dict(orientation='h', y=-0.18), hovermode='x unified')
+    return fig
+
+def fig_dias(diario):
+    fig = go.Figure()
+    etiquetas = [fecha_txt(f) for f in diario.index]
+    for col, nombre in [('hidraulica', 'Hidráulica'), ('termica', 'Térmica'), ('r_no_convencional', 'No convencional'),
+                        ('importacion', 'Importación')]:
+        if col in diario:
+            fig.add_trace(go.Bar(x=etiquetas, y=diario[col], name=nombre, marker_color=COLOR_FUENTE[nombre],
+                                 marker_line=dict(color='white', width=1),
+                                 hovertemplate=f'{nombre}: %{{y:.1f}} GWh<extra></extra>'))
+    fig.update_layout(barmode='stack', height=320, margin=dict(l=60, r=20, t=20, b=40), plot_bgcolor='white',
+                      legend=dict(orientation='h', y=-0.2, traceorder='normal'), bargap=0.5 if len(diario) < 5 else 0.15)
+    fig.update_yaxes(title='GWh por día', gridcolor='#f0f0f0', rangemode='tozero')
+    return fig
+
+def fig_curva(curvas):
+    fig = go.Figure()
+    for serie, g in curvas.groupby('serie', sort=False):
+        color = next((c for k, c in COLOR_FUENTE.items() if k.lower()[:5] in serie.lower()), '#666')
+        fig.add_trace(go.Scatter(x=g['hora'], y=g['mw'], mode='lines', name=serie, line=dict(width=2, color=color),
+                                 hovertemplate=f'{serie} %{{x}}: %{{y:,.0f}} MW<extra></extra>'))
+    fig.update_xaxes(tickvals=[f'{h:02d}:00' for h in range(0, 24, 3)], gridcolor='#f0f0f0')
+    fig.update_yaxes(title='MW', gridcolor='#f0f0f0', rangemode='tozero')
+    fig.update_layout(height=320, margin=dict(l=60, r=20, t=20, b=40), plot_bgcolor='white',
+                      legend=dict(orientation='h', y=-0.2), hovermode='x unified')
+    return fig
+
+def fig_centrales_dia(cent):
+    h = cent[cent.grupo == 'hidraulica'].groupby('central')['energia'].sum().sort_values() / 1000
+    fig = go.Figure(go.Bar(x=h.values, y=h.index, orientation='h', marker_color='#257de0',
+                           text=[num_es(v) for v in h.values], textposition='outside',
+                           hovertemplate='%{y}: %{x:.2f} GWh<extra></extra>'))
+    fig.update_xaxes(title='GWh en el día', gridcolor='#f0f0f0')
+    fig.update_layout(height=max(260, 28 * len(h) + 60), margin=dict(l=170, r=40, t=20, b=40), plot_bgcolor='white')
+    return fig
+
+def situacion_actual():
+    """Contenido de la sección 0. Se recalcula al cargar la página y cada 10 minutos."""
+    t = sit.leer_capturas(PORTAL)
+    if not len(t['resumen']):
+        return html.P(f'Todavía no hay capturas del portal en {PORTAL}. Ejecute el flujo "Captura del portal de CENACE" '
+                      'en GitHub y traiga los datos con Pull.', style={'color': '#666'})
+    mensual = sit.ultima(t['resumen'], 'mensual')
+    diaria = sit.ultima(t['resumen'], 'diaria')
+    bm = sit.balance(mensual)
+    f_mes = mensual.fecha_referencia.iloc[0]
+    f_dia = diaria.fecha_referencia.iloc[0]
+    captura = t['resumen'].fecha_captura.max().tz_convert('America/Guayaquil')
+    dias = f_mes.day
+    i_hid = sit.semaforo_mes(panel, bm['cuota_hidraulica'], 'cuota_hidraulica', f_mes, -1,
+                             f'Energía hidráulica en {sit.MES_ES[f_mes.month - 1]}')
+    i_imp = sit.semaforo_mes(panel, bm['cuota_importacion'], 'cuota_importacion', f_mes, +1,
+                             f'Importación en {sit.MES_ES[f_mes.month - 1]}')
+    i_vig = sit.semaforo_vigilancia(PORTAL)
+    diario = sit.serie_diaria_fuentes(t['resumen'])
+    curvas = sit.ultima(t['curvas'], 'diaria') if len(t['curvas']) else t['curvas']
+    cent = sit.ultima(t['centrales'], 'diaria') if len(t['centrales']) else t['centrales']
+    bd = sit.balance(diaria)
+    aviso_balance = '' if bm['cuadra'] and bd['cuadra'] else ' ⚠ El balance de la última captura no cuadra; revisar.'
+    hijos = [
+        html.P([f'Último día completo publicado por CENACE: ', html.B(fecha_txt(f_dia)),
+                f'. Mes en curso: 1 al {dias} de {sit.MES_ES[f_mes.month - 1]}. Última captura: '
+                f'{fecha_txt(captura)} a las {captura:%H:%M} (hora de Ecuador).{aviso_balance}'],
+               style={'color': '#444', 'fontSize': '14px'}),
+        html.Div(style={'display': 'flex', 'gap': '14px', 'flexWrap': 'wrap'}, children=[
+            tarjeta(i_hid, f'{num_es(i_hid.valor)} %', f'de la energía producida, del 1 al {dias}'),
+            tarjeta(i_imp, f'{num_es(i_imp.valor, 2)} %', f'de la energía total, del 1 al {dias}'),
+            tarjeta(i_vig, '—' if i_vig.estado == 'gris' else f'p = {num_es(i_vig.valor / 100, 3)}',
+                    'comparación de cada día con los anteriores')]),
+        html.H4('¿El mes en curso es normal para esta época del año?', style={'margin': '26px 0 4px'}),
+        ayuda('si la proporción de energía hidráulica está dentro de lo que suele ocurrir en ese mes del año.',
+              'la franja azul clara es el rango de los años anteriores para cada mes (de mínimo a máximo) y la línea '
+              'punteada su mediana. La línea azul son los meses ya cerrados; el círculo hueco es el mes en curso con '
+              'los días que lleva. Caer por debajo de la franja es lo que ocurrió antes de los racionamientos (gris).'),
+        dcc.Graph(figure=fig_hidro_habitual(bm['cuota_hidraulica'], f_mes, dias), config={'displaylogo': False}),
+        html.H4('Producción de cada día', style={'margin': '26px 0 4px'}),
+        ayuda('cuánta energía se produjo cada día y de qué fuente.',
+              f'una barra por día completo. El registro diario empezó con la primera captura; lleva {len(diario)} '
+              f'día(s) y crece con cada captura automática.'),
+        dcc.Graph(figure=fig_dias(diario), config={'displaylogo': False}),
+    ]
+    if len(curvas):
+        hijos += [html.H4(f'Producción cada media hora el {fecha_txt(f_dia)}', style={'margin': '26px 0 4px'}),
+                  ayuda('cómo se repartió la producción a lo largo del día.',
+                        'cada línea es la potencia media de una fuente en cada media hora. La térmica sube cuando la '
+                        'hidráulica no alcanza a cubrir la demanda.'),
+                  dcc.Graph(figure=fig_curva(curvas), config={'displaylogo': False})]
+    if len(cent):
+        hijos += [html.H4(f'Centrales hidráulicas el {fecha_txt(f_dia)}', style={'margin': '26px 0 4px'}),
+                  ayuda('qué centrales aportaron la energía hidráulica de ese día.',
+                        'energía producida por cada central en el día. Coca Codo Sinclair y el complejo Paute '
+                        '(Molino, Sopladora, Mazar) suelen aportar la mayor parte.'),
+                  dcc.Graph(figure=fig_centrales_dia(cent), config={'displaylogo': False})]
+    return hijos
+
 ESTILO_H = {'marginTop': '36px', 'marginBottom': '6px'}
 app = Dash(__name__, title='Anomalías del SNI')
 app.layout = html.Div(style={'fontFamily': 'sans-serif', 'maxWidth': '1100px', 'margin': 'auto', 'paddingBottom': '40px'}, children=[
@@ -191,6 +341,11 @@ app.layout = html.Div(style={'fontFamily': 'sans-serif', 'maxWidth': '1100px', '
     html.P('Datos mensuales de los Informes Ejecutivos de Gestión de CENACE y del sistema SISDAT de ARCONEL. '
            'Las franjas grises son los racionamientos: R1 (27 oct - 16 dic 2023), R2 (16 - 30 abr 2024) y '
            'R3 (23 sep - 20 dic 2024).', style={'color': '#444'}),
+
+    html.Div(style={'background': '#f4f8fd', 'borderRadius': '12px', 'padding': '6px 20px 16px', 'marginTop': '20px'}, children=[
+        html.H3('0. ¿Cómo está el sistema ahora?', style={'marginTop': '14px', 'marginBottom': '6px'}),
+        html.Div(id='situacion', children=situacion_actual()),
+        dcc.Interval(id='refresco', interval=10 * 60 * 1000)]),
 
     html.H3('1. ¿Cuándo hubo alertas y llegaron a tiempo?', style=ESTILO_H),
     ayuda('si los métodos señalaron meses atípicos antes de cada racionamiento, y en qué fecha se pudo saber.',
@@ -249,6 +404,9 @@ app.layout = html.Div(style={'fontFamily': 'sans-serif', 'maxWidth': '1100px', '
           'publicada en los 6 meses previos a su inicio.'),
     tabla_sensibilidad(),
 ])
+
+@app.callback(Output('situacion', 'children'), Input('refresco', 'n_intervals'), prevent_initial_call=True)
+def _sit(_): return situacion_actual()
 
 @app.callback(Output('cronologia', 'figure'), Input('ref', 'value'))
 def _c(ref): return fig_cronologia(ref)
