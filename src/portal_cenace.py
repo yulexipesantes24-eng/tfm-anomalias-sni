@@ -141,7 +141,7 @@ def leer_html(html: str, fecha_captura: dt.datetime) -> dict[str, pd.DataFrame]:
 def descargar(url: str = URL, intentos: int = 3, pausa: int = 20) -> str:
     """Descarga la página identificándose como proyecto académico, con reintentos espaciados."""
     import requests
-    contacto = os.environ.get("CONTACTO_TFM", "tfm-anomalias-sni (investigación académica)")
+        contacto = os.environ.get("CONTACTO_TFM", "").strip() or "investigacion academica"
     cabeceras = {"User-Agent": f"tfm-anomalias-sni/1.0 (+https://github.com; {contacto})"}
     for i in range(intentos):
         try:
