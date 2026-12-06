@@ -1,0 +1,59 @@
+# Descarga el portal de Información Operativa de CENACE dos veces al día, guarda la captura en data/portal
+# y ejecuta la vigilancia diaria. Si detecta una señal atípica, abre un issue con la etiqueta "alerta".
+name: Captura del portal de CENACE
+
+on:
+  schedule:
+    - cron: "17 12 * * *"   # 07:17 hora de Ecuador (UTC-5)
+    - cron: "17 0 * * *"    # 19:17 hora de Ecuador
+  workflow_dispatch:         # permite ejecutarlo a mano desde la pestaña Actions
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: portal-cenace
+  cancel-in-progress: false
+
+jobs:
+  capturar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias mínimas
+        run: pip install requests pandas numpy
+
+      - name: Descargar y guardar la captura
+        env:
+          CONTACTO_TFM: ${{ vars.CONTACTO_TFM }}
+        run: python src/portal_cenace.py data/portal
+
+      - name: Vigilancia diaria
+        run: python src/vigilancia.py data/portal --salida alerta.md
+
+      - name: Guardar los datos en el repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/portal
+          git diff --cached --quiet || git commit -m "Captura del portal CENACE $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git push
+
+      - name: Abrir un issue si hay alerta
+        if: hashFiles('alerta.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITULO="Alerta de operación del SNI: $(date -u +'%Y-%m-%d')"
+          gh label create alerta --color B60205 --description "Señal atípica detectada" 2>/dev/null || true
+          if ! gh issue list --label alerta --state all --search "$TITULO in:title" --json number --jq '.[0].number' | grep -q .; then
+            gh issue create --title "$TITULO" --body-file alerta.md --label alerta
+          fi
