@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Proyecto TFM ---
+# Datos originales: se descargan de CENACE y ARCONEL (ver data/crudo/README.md)
+data/crudo/*
+!data/crudo/README.md
+# Intermedios grandes que se regeneran con los scripts
+data/procesado/crudo.csv
+data/procesado/sisdat_unidades.csv
+# Archivo temporal de la vigilancia
+alerta.md

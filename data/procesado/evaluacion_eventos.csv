@@ -1,0 +1,13 @@
+metodo,evento,detectado,antelacion_dias,primera_alerta_mes
+stl,R1,False,,
+stl,R2,True,89.0,2023-11-01
+stl,R3,True,3.0,2024-08-01
+iforest,R1,False,,
+iforest,R2,False,,
+iforest,R3,False,,
+lof,R1,False,,
+lof,R2,False,,
+lof,R3,False,,
+base,R1,False,,
+base,R2,True,89.0,2023-11-01
+base,R3,True,96.0,2024-05-01

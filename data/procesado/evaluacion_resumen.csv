@@ -1,0 +1,5 @@
+metodo,eventos_detectados,falsas_alarmas_total,meses_sin_evento,tasa_falsas_alarmas,falsas_2019_2022,falsas_2025_2026
+stl,2,11,46,0.2391304347826087,6,2
+iforest,0,0,46,0.0,0,0
+lof,0,0,46,0.0,0,0
+base,2,15,46,0.32608695652173914,7,5
