@@ -1,0 +1,19 @@
+# Ejecuta las pruebas automáticas en cada cambio del código.
+name: Pruebas
+
+on:
+  push:
+    paths: ["src/**", "tests/**", "requirements.txt"]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pytest
+      - run: pytest -q tests
