@@ -270,16 +270,32 @@ def rango_inicial(fechas):
     fin = fechas.max() + pd.DateOffset(days=20)
     return [max(fechas.min() - pd.DateOffset(days=20), fin - pd.DateOffset(years=4)), fin]
 
-def anotar_anios(fig, x0, x1):
+def texto_anio(anio, anios_visibles):
+    """Con muchos años a la vista los rótulos no caben enteros: se abrevian (05 = 2005) salvo cada cinco años."""
+    if anios_visibles <= 12:
+        return f'<b>{anio}</b>'
+    return f'<b>{anio}</b>' if anio % 5 == 0 else f'{anio % 100:02d}'
+
+def anotar_anios(fig, x0, x1, visible=None):
     """Segunda línea del eje: el año centrado bajo sus meses y una raya entre diciembre y enero.
-    Van en coordenadas de datos, así que acompañan al zoom."""
+    Van en coordenadas de datos, así que acompañan al zoom; el texto se adapta a cuántos años se ven."""
+    v0, v1 = (pd.Timestamp(visible[0]), pd.Timestamp(visible[1])) if visible else (pd.Timestamp(x0), pd.Timestamp(x1))
+    n_vis = (v1 - v0).days / 365.25
     for anio in range((pd.Timestamp(x0) + pd.Timedelta(days=25)).year, pd.Timestamp(x1).year + 1):
         ini, fin = pd.Timestamp(f'{anio}-01-01'), pd.Timestamp(f'{anio}-12-01')
         centro = max(ini, pd.Timestamp(x0)) + (min(fin, pd.Timestamp(x1)) - max(ini, pd.Timestamp(x0))) / 2
-        fig.add_annotation(x=centro, xref='x', yref='paper', y=0, yshift=-44, text=f'<b>{anio}</b>', showarrow=False,
-                           font=dict(size=13, color='#191919'))
+        fig.add_annotation(x=centro, xref='x', yref='paper', y=0, yshift=-44, text=texto_anio(anio, n_vis),
+                           name=f'anio{anio}', showarrow=False, font=dict(size=13, color='#191919'))
         fig.add_shape(type='line', xref='x', yref='paper', x0=ini - pd.Timedelta(days=15), x1=ini - pd.Timedelta(days=15),
                       y0=0, y1=-0.15, line=dict(color='#bbb', width=1))
+
+def patch_anios(fig_json, patch, rango):
+    """Actualiza en el navegador el texto de los años según el periodo visible (sin redibujar la gráfica)."""
+    n_vis = (pd.Timestamp(rango[1]) - pd.Timestamp(rango[0])).days / 365.25
+    for k, ann in enumerate((fig_json or {}).get('layout', {}).get('annotations', [])):
+        nombre = ann.get('name') or ''
+        if nombre.startswith('anio'):
+            patch['layout']['annotations'][k]['text'] = texto_anio(int(nombre[4:]), n_vis)
 
 def mes_en_curso(t):
     """Cuotas del mes en curso según la pestaña mensual del portal (días transcurridos), si aún no hay informe."""
@@ -345,10 +361,10 @@ def fig_senal(var, escala, energias, actual=None):
     fig.add_annotation(xref='paper', x=1.005, y=0, text='lo<br>habitual', showarrow=False, xanchor='left',
                        align='left', font=dict(size=12, color='#191919'))
     if escala == 'mensual':
-        for n, i, f in RAC_TODOS:
+        for k, (n, i, f) in enumerate(RAC_TODOS):
             fig.add_vrect(x0=i, x1=f, fillcolor='#f0f0f0', line_width=0, layer='below')
             fig.add_annotation(x=pd.Timestamp(i) + (pd.Timestamp(f) - pd.Timestamp(i)) / 2, yref='paper', y=1.0,
-                               text=n, showarrow=False, yanchor='bottom',
+                               text=n, showarrow=False, yanchor='bottom', yshift=14 if n == 'R2' else 0,
                                font=dict(size=11, color='#666'))
         fig.update_xaxes(rangeselector=dict(buttons=[dict(count=1, label='1 año', step='year', stepmode='backward'),
                                                      dict(count=4, label='4 años', step='year', stepmode='backward'),
@@ -358,7 +374,7 @@ def fig_senal(var, escala, energias, actual=None):
         # una etiqueta por año (en enero) y una marca pequeña por mes: todas las barras son meses consecutivos
         x0, x1 = s.index[0] - pd.DateOffset(days=20), s.index[-1] + pd.DateOffset(days=20)
         fig.update_xaxes(**eje_mensual(*rango_inicial(s.index)))
-        anotar_anios(fig, x0, x1)
+        anotar_anios(fig, x0, x1, rango_inicial(s.index))
         bargap = 0.25
     else:
         margen = pd.Timedelta(days=1 if len(s) > 7 else 4)
@@ -486,7 +502,7 @@ def fig_fuentes(escala, energias, actual=None, rango=None):
     if escala == 'mensual':
         x0, x1 = c.index[0] - pd.DateOffset(days=20), c.index[-1] + pd.DateOffset(days=20)
         fig.update_xaxes(**eje_mensual(*(rango or rango_inicial(c.index))))
-        anotar_anios(fig, x0, x1)
+        anotar_anios(fig, x0, x1, rango or rango_inicial(c.index))
         sub = 'Cada barra es un mes y suma 100 %. Cuando falta agua, la térmica y la importación ocupan su lugar.'
     else:
         margen = pd.Timedelta(days=1 if len(c) > 7 else 4)
@@ -620,6 +636,9 @@ def ahora_mismo():
                f'crece.', style={'fontSize': '13px', 'color': '#666', 'margin': '0 0 8px'}),
         html.Div(tarjetas, style={'display': 'flex', 'gap': '14px', 'flexWrap': 'wrap'})])
 
+CAJA_SELECTOR = {'background': '#fff', 'border': '1px solid #e2e2e2', 'borderRadius': '10px', 'padding': '8px 14px'}
+TITULO_SELECTOR = {'fontSize': '13px', 'fontWeight': '600', 'color': '#555', 'marginBottom': '4px'}
+
 def pestana_vigilancia():
     t, e = datos_portal()
     return html.Div(style={'paddingTop': '12px'}, children=[
@@ -627,17 +646,24 @@ def pestana_vigilancia():
         html.Div(id='ahora', children=ahora_mismo()),
         html.Div(id='desde_visita'),
         html.H3('Señal', style={'margin': '28px 0 6px'}),
-        html.Div(style={'display': 'flex', 'gap': '30px', 'flexWrap': 'wrap', 'fontSize': '15px'}, children=[
-            dcc.RadioItems(id='v_var', value='cuota_hidraulica', inline=True,
-                           inputStyle={'marginRight': '4px', 'marginLeft': '10px'},
-                           options=[{'label': n, 'value': v} for v, (n, _) in sit.VARIABLES.items()]),
-            dcc.RadioItems(id='v_escala', value='diaria' if len(e) else 'mensual', inline=True,
-                           inputStyle={'marginRight': '4px', 'marginLeft': '10px'},
-                           options=[{'label': 'Día a día (portal)', 'value': 'diaria', 'disabled': not len(e)},
-                                    {'label': 'Mes a mes (barras)', 'value': 'mensual'},
-                                    {'label': 'Calendario (año × mes)', 'value': 'calendario'}])]),
-        html.P('Pase el ratón por una barra para ver el detalle. Arrastre para acercar; doble clic para volver.',
-               style={'fontSize': '13px', 'color': '#666', 'margin': '6px 0'}),
+        html.Div(style={'display': 'flex', 'gap': '16px', 'flexWrap': 'wrap', 'fontSize': '15px'}, children=[
+            # dos preguntas separadas: qué variable y de qué forma (cada una con su propia opción marcada)
+            html.Div(style=CAJA_SELECTOR, children=[
+                html.Div('1. ¿Qué quieres ver?', style=TITULO_SELECTOR),
+                dcc.RadioItems(id='v_var', value='cuota_hidraulica', inline=True,
+                               inputStyle={'marginRight': '5px', 'marginLeft': '4px'},
+                               labelStyle={'marginRight': '14px'},
+                               options=[{'label': n, 'value': v} for v, (n, _) in sit.VARIABLES.items()])]),
+            html.Div(style=CAJA_SELECTOR, children=[
+                html.Div('2. ¿Cómo quieres verlo?', style=TITULO_SELECTOR),
+                dcc.RadioItems(id='v_escala', value='diaria' if len(e) else 'mensual', inline=True,
+                               inputStyle={'marginRight': '5px', 'marginLeft': '4px'},
+                               labelStyle={'marginRight': '14px'},
+                               options=[{'label': 'Día a día (portal)', 'value': 'diaria', 'disabled': not len(e)},
+                                        {'label': 'Mes a mes (barras)', 'value': 'mensual'},
+                                        {'label': 'Calendario (año × mes)', 'value': 'calendario'}])])]),
+        html.P('Pase el ratón por una barra o una casilla para ver el detalle. En las barras, arrastre para acercar y '
+               'haga doble clic para volver.', style={'fontSize': '13px', 'color': '#666', 'margin': '8px 0'}),
         dcc.Graph(id='v_senal', config={'displaylogo': False}),
         dcc.Graph(id='v_comp', config={'displaylogo': False}),
         html.H3('Bitácora', style={'margin': '22px 0 6px'}),
@@ -876,8 +902,8 @@ def _senal(var, escala, _):
 
 @app.callback(Output('v_comp', 'figure', allow_duplicate=True), Output('v_senal', 'figure', allow_duplicate=True),
               Input('v_senal', 'relayoutData'), State('v_escala', 'value'), State('v_senal', 'figure'),
-              prevent_initial_call=True)
-def _sincronizar(rel, escala, fig_s):
+              State('v_comp', 'figure'), prevent_initial_call=True)
+def _sincronizar(rel, escala, fig_s, fig_c):
     """Vistas coordinadas: al acercar o cambiar el periodo en la señal, la composición muestra el mismo periodo,
     y las dos gráficas rotulan meses o años según cuánto tiempo se ve."""
     if not rel or escala != 'mensual':
@@ -897,6 +923,8 @@ def _sincronizar(rel, escala, fig_s):
         p_comp['layout']['xaxis'][k] = v
         if k != 'range':
             p_senal['layout']['xaxis'][k] = v
+    patch_anios(fig_s, p_senal, rango)
+    patch_anios(fig_c, p_comp, rango)
     return p_comp, p_senal
 
 @app.callback(Output('f_anual', 'figure'), Input('f_modo', 'value'))
