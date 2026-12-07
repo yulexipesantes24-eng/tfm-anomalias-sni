@@ -217,7 +217,7 @@ ESTADO = {'verde': ('#0aac23', '✓', '#ffffff'), 'ambar': ('#fbb315', '▲', '#
 LINEA_AMBAR, LINEA_ROJO = '#c98a00', '#dc3c3d'
 
 def num_es(x, dec=1):
-    return f'{x:,.{dec}f}'.replace(',', ' ').replace('.', ',')
+    return f'{x:,.{dec}f}'.replace(',', ' ').replace('.', ',').replace('-', '−')
 
 def chip(estado, texto=None):
     color, icono, tinta = ESTADO[estado]
@@ -259,6 +259,58 @@ def titulo_senal(var, escala, s):
         return f'{cuando}: {nombre.lower()} en su nivel habitual'
     lado = 'por debajo' if d < 0 else 'por encima'
     return f'{cuando}: {nombre.lower()} {num_es(abs(d))} puntos {lado} de lo habitual'
+
+CLAVE_COLORES = {   # qué significa cada color, en palabras (prueba piloto: nadie lo dedujo solo del gráfico)
+    'cuota_hidraulica': [('verde', 'Normal', 'dentro de lo que suele pasar en ese mes'),
+                         ('ambar', 'Atención', 'más baja que en 3 de cada 4 años'),
+                         ('rojo', 'Alerta', 'más baja que en cualquier otro año')],
+    'cuota_importacion': [('verde', 'Normal', 'dentro de lo que suele pasar'),
+                          ('ambar', 'Atención', 'más alta que 9 de cada 10 meses'),
+                          ('rojo', 'Alerta', 'más alta que 95 de cada 100 meses')]}
+
+def ejemplo_lectura(var):
+    """Ejemplo real para explicar los «puntos»: el mes con la mayor desviación de la serie."""
+    s = sit.senal(MENSUAL, var, 'mensual').dropna(subset=['valor', 'mediana'])
+    if sit.CAMBIOS_REGIMEN:   # el ejemplo, del sistema actual (el que se vigila hoy)
+        s = s[s.index >= sit.CAMBIOS_REGIMEN[-1]]
+    d = s['valor'] - s['mediana']
+    f = d.idxmin() if sit.VARIABLES[var][1] < 0 else d.idxmax()
+    return f, s.loc[f, 'valor'], s.loc[f, 'mediana'], d.loc[f]
+
+def como_leer(var):
+    """Recuadro fijo sobre la gráfica: qué es «lo habitual», un cálculo de ejemplo y qué significa cada color."""
+    nombre = sit.VARIABLES[var][0]
+    f, v, m, d = ejemplo_lectura(var)
+    mes = f'{sit.MES_ES[f.month - 1]} de {f.year}'
+    habitual = (f'lo que suele aportar la {nombre.lower()} en ese mismo mes en los demás años (la mediana)'
+                if var == 'cuota_hidraulica' else
+                'lo que se suele importar en los demás meses del sistema actual (casi siempre 0 %)')
+    caja_color = lambda e: html.Span(style={'display': 'inline-block', 'width': '14px', 'height': '14px',
+                                            'background': COLOR_BARRA[e], 'borderRadius': '3px',
+                                            'verticalAlign': 'middle', 'marginRight': '6px'})
+    return html.Div(style={'background': '#f4f7fb', 'border': '1px solid #dbe5f0', 'borderRadius': '10px',
+                           'padding': '10px 16px', 'margin': '12px 0 6px', 'fontSize': '14px', 'color': '#333'},
+                    children=[
+        html.Div([html.B('Cómo leer la gráfica. '),
+                  f'Cada barra compara un periodo con lo habitual, es decir, con {habitual}. '
+                  'La línea del cero es lo habitual.'], style={'marginBottom': '6px'}),
+        html.Div([html.B('Ejemplo: '), f'en {mes} la {nombre.lower()} fue el {num_es(v)} % de la energía; '
+                  f'lo habitual en {sit.MES_ES[f.month - 1]} es {num_es(m)} %. ',
+                  html.Span(f'{num_es(v)} − {num_es(m)} = {num_es(d)} puntos', style={
+                      'fontWeight': '700', 'background': '#fff', 'padding': '1px 6px', 'borderRadius': '4px'}),
+                  f', así que la barra {"baja" if d < 0 else "sube"} {num_es(abs(d))} desde el cero.'],
+                 style={'marginBottom': '8px'}),
+        html.Div([html.Span([caja_color(e), html.B(t + ': '), x], style={'marginRight': '22px', 'whiteSpace': 'nowrap'})
+                  for e, t, x in CLAVE_COLORES[var]], style={'display': 'flex', 'flexWrap': 'wrap', 'rowGap': '4px'}),
+        html.Div('Pase el ratón sobre cualquier mes para ver su cálculo.',
+                 style={'fontSize': '13px', 'color': '#666', 'marginTop': '6px'})])
+
+def detalle_hover(texto, nombre, f, v, m, d, e, escala):
+    """Texto al pasar el ratón: el mismo cálculo del recuadro, con los números de ese periodo."""
+    periodo = 'Este mes' if escala == 'mensual' else 'Últimos 7 días'
+    return (f'<b>{texto}</b><br>{periodo}: {num_es(v)} % {nombre.lower()}<br>'
+            f'Lo habitual en {sit.MES_ES[f.month - 1]}: {num_es(m)} %<br>'
+            f'Diferencia: {num_es(v)} − {num_es(m)} = <b>{num_es(d)} puntos</b><br><b>{sit.ESTADOS[e]}</b>')
 
 def eje_mensual(x0, x1):
     """Eje de dos niveles: el nombre abreviado del mes bajo cada barra (ene, feb, mar…) y el año en una segunda
@@ -342,15 +394,12 @@ def fig_senal(var, escala, energias, actual=None):
         return fig.update_layout(height=420, plot_bgcolor='white', xaxis_visible=False, yaxis_visible=False)
     texto_f = [(mes_txt(f) + (f' (1-{s.attrs.get("dias")}, en curso)' if c else '')) if escala == 'mensual'
                else fecha_txt(f) for f, c in zip(s.index, s.en_curso)]
-    detalle = [f'<b>{t}</b><br>{nombre}: {num_es(v)} %<br>Lo habitual: {num_es(m)} %<br>'
-               f'Diferencia: {num_es(d)} puntos<br><b>{sit.ESTADOS[e]}</b>'
-               for t, v, m, d, e in zip(texto_f, s.valor, s.mediana, s.desvio, s.estado)]
+    detalle = [detalle_hover(t, nombre, f, v, m, d, e, escala)
+               for t, f, v, m, d, e in zip(texto_f, s.index, s.valor, s.mediana, s.desvio, s.estado)]
+    clave = {e: f'{t}: {x}' for e, t, x in CLAVE_COLORES[var]}
     for est in ['verde', 'ambar', 'rojo']:
         g = s.estado == est
-        nombre_leyenda = {'verde': 'Normal', 'ambar': 'Atención: entre los valores más bajos de años anteriores'
-                          if direccion < 0 else 'Atención: entre los valores más altos',
-                          'rojo': 'Alerta: peor que cualquier año anterior' if direccion < 0
-                          else 'Alerta: por encima del 95 % de los meses anteriores'}[est]
+        nombre_leyenda = clave[est]
         fig.add_trace(go.Bar(x=s.index[g], y=s.desvio[g], name=nombre_leyenda, marker_color=COLOR_BARRA[est],
                              width=(0.65 * 86400000) if escala == 'diaria' else None,
                              marker_line_width=0, hovertext=[d for d, k in zip(detalle, g) if k],
@@ -373,7 +422,7 @@ def fig_senal(var, escala, energias, actual=None):
                            yanchor='top' if s.loc[f, 'desvio'] < 0 else 'bottom', yshift=-4 if s.loc[f, 'desvio'] < 0 else 4,
                            font=dict(size=11, color='#444'))
     fig.add_hline(y=0, line=dict(color='#191919', width=1.2))
-    fig.add_annotation(xref='paper', x=1.005, y=0, text='lo<br>habitual', showarrow=False, xanchor='left',
+    fig.add_annotation(xref='paper', x=1.005, y=0, text='0 = lo<br>habitual', showarrow=False, xanchor='left',
                        align='left', font=dict(size=12, color='#191919'))
     if escala == 'mensual':
         for k, (n, i, f) in enumerate(RAC_TODOS):
@@ -397,16 +446,17 @@ def fig_senal(var, escala, energias, actual=None):
         fig.update_xaxes(range=[s.index[0] - margen, s.index[-1] + margen], tickvals=marcas, showgrid=False,
                          ticktext=[f'{m.day} {MES_ES[m.month - 1]}' for m in marcas])
         bargap = 0.35
-    fig.update_yaxes(title='Puntos respecto a lo habitual', zeroline=False, gridcolor='#eeeeee', tickformat='+d')
+    fig.update_yaxes(title='Diferencia con lo habitual (puntos)', zeroline=False, gridcolor='#eeeeee', tickformat='+d')
     fig.update_layout(
         title=dict(text=titulo_senal(var, escala, s), x=0, xref='paper', xanchor='left', font=dict(size=19, color='#191919'),
                    subtitle=dict(text=('Cada barra es un mes' if escala == 'mensual' else
                                        'Cada barra son los últimos 7 días hasta esa fecha') +
-                                 ('. Lo habitual = mediana del mismo mes en los demás años del mismo sistema.' if var != 'cuota_importacion'
-                                  else '. Lo habitual = mediana de los demás meses del mismo sistema (casi siempre 0 %).'),
+                                 '. Barra hacia abajo: menos que lo habitual; hacia arriba: más.',
                                  font=dict(size=13, color='#666'))),
         height=620, margin=dict(l=75, r=140, t=150, b=90), plot_bgcolor='white', paper_bgcolor='white',
         barmode='relative', bargap=bargap, barcornerradius=3, hoverlabel=dict(bgcolor='white', font_size=13),
+        # hovermode 'x': basta con poner el ratón en la columna del mes, no sobre la barra (barras finas en la prueba)
+        hovermode='x', hoverdistance=-1,
         legend=dict(orientation='h', y=-0.2, x=0, font=dict(size=13), traceorder='normal'), dragmode='zoom')
     return guia(fig)
 
@@ -435,9 +485,8 @@ def fig_calendario(var, actual=None):
                 fz.append(codigo.get(r.estado, None))
                 d = round(r.desvio)
                 ft.append(('0' if d == 0 else f'{d:+d}'.replace('-', '−')) + ('*' if r.en_curso else ''))
-                fh.append(f'<b>{MES_ES[m - 1]} {a}</b>' + (' (en curso)' if r.en_curso else '') +
-                          f'<br>{nombre}: {num_es(r.valor)} %<br>Lo habitual: {num_es(r.mediana)} %'
-                          f'<br>Diferencia: {num_es(r.desvio)} puntos<br><b>{sit.ESTADOS[r.estado]}</b>')
+                fh.append(detalle_hover(f'{MES_ES[m - 1]} {a}' + (' (en curso)' if r.en_curso else ''), nombre, f,
+                                        r.valor, r.mediana, r.desvio, r.estado, 'mensual'))
             else:
                 fz.append(None)
                 ft.append('')
@@ -477,11 +526,8 @@ def fig_calendario(var, actual=None):
     fig.update_layout(
         title=dict(text=titulo_senal(var, 'mensual', s), x=0, xref='paper', xanchor='left',
                    font=dict(size=19, color='#191919'),
-                   subtitle=dict(text='Cada casilla es un mes; el número, los puntos respecto a lo habitual. '
-                                      '<span style="color:#8a96a3">■</span> normal  '
-                                      '<span style="color:#e0a000">■</span> atención  '
-                                      '<span style="color:#dc3c3d">■</span> alerta  ·  '
-                                      'borde negro: racionamiento  ·  * mes en curso',
+                   subtitle=dict(text='Filas: años. Columnas: meses. El número es la diferencia con lo habitual, en '
+                                      'puntos (−10 = 10 puntos menos).  Borde negro: racionamiento  ·  * mes en curso',
                                  font=dict(size=13, color='#666'))),
         height=140 + (56 if len(anios) <= 10 else 40) * len(anios), margin=dict(l=75, r=140, t=130, b=30), plot_bgcolor='white',
         paper_bgcolor='white', hoverlabel=dict(bgcolor='white', font_size=13))
@@ -545,7 +591,14 @@ def tabla_bitacora(escala, energias):
                       'Estado': f'{icono} {sit.ESTADOS[r.estado]}', 'estado': r.estado,
                       **{sit.VARIABLES[v][0]: (num_es(r[v]) + ' %' if pd.notna(r[v]) else '') for v in sit.VARIABLES}})
     columnas = ['Fecha', 'Estado'] + [sit.VARIABLES[v][0] for v in sit.VARIABLES]
-    return dash_table.DataTable(
+    if escala == 'diaria' and len(b):   # prueba piloto: «solo sale el 3 de diciembre» → decir por qué no llega a hoy
+        nota = (f'Una fila por día completo, del más reciente al más antiguo. El último es el {fecha_txt(b.index.max())}: '
+                'CENACE publica cada día completo con 2 o 3 días de retraso, por eso la tabla no llega a hoy. '
+                'Lo de hoy está en las tarjetas de arriba.')
+    else:
+        nota = 'Una fila por mes, del más reciente al más antiguo.'
+    nota += ' Para ver solo las alertas, escriba Alerta bajo «Estado».'
+    return html.Div([html.P(nota, style={'fontSize': '13px', 'color': '#666', 'margin': '0 0 6px'}), dash_table.DataTable(
         data=filas, columns=[{'name': c, 'id': c} for c in columnas], page_size=10, sort_action='native',
         filter_action='native', filter_options={'placeholder_text': 'filtrar…', 'case': 'insensitive'},
         style_as_list_view=True,
@@ -554,7 +607,7 @@ def tabla_bitacora(escala, energias):
         style_data_conditional=[{'if': {'filter_query': f'{{estado}} = "{e}"', 'column_id': 'Estado'},
                                  'backgroundColor': fondo, 'color': tinta, 'fontWeight': '600'}
                                 for e, fondo, tinta in [('rojo', '#fbe3e3', '#a11d1e'), ('ambar', '#fff3cf', '#7a5300'),
-                                                        ('verde', 'white', '#006c10'), ('gris', 'white', '#666')]])
+                                                        ('verde', 'white', '#006c10'), ('gris', 'white', '#666')]])])
 
 def panel_calidad(t):
     icono = {'ok': ('✓', '#006c10'), 'aviso': ('▲', '#9a6700'), 'error': ('✕', '#dc3c3d'), 'pendiente': ('…', '#666')}
@@ -647,9 +700,8 @@ def ahora_mismo():
     n_dias = int(sit.energias_diarias(r)['produccion_total'].notna().sum())
     return html.Div(style={'marginTop': '16px'}, children=[
         html.H3('Ahora mismo en el sistema', style={'margin': '0 0 4px'}),
-        html.P(f'Datos del portal de Información Operativa de CENACE, capturados automáticamente dos veces al día. '
-               f'Historial diario acumulado: {n_dias} día(s); las comparaciones día a día ganan precisión a medida que '
-               f'crece.', style={'fontSize': '13px', 'color': '#666', 'margin': '0 0 8px'}),
+        html.P(f'Portal de Información Operativa de CENACE, capturado dos veces al día ({n_dias} días acumulados).',
+               style={'fontSize': '13px', 'color': '#666', 'margin': '0 0 8px'}),
         html.Div(tarjetas, style={'display': 'flex', 'gap': '14px', 'flexWrap': 'wrap'})])
 
 CAJA_SELECTOR = {'background': '#fff', 'border': '1px solid #e2e2e2', 'borderRadius': '10px', 'padding': '8px 14px'}
@@ -661,7 +713,7 @@ def pestana_vigilancia():
         html.Div(id='banner', children=banner()),
         html.Div(id='ahora', children=ahora_mismo()),
         html.Div(id='desde_visita'),
-        html.H3('Señal', style={'margin': '28px 0 6px'}),
+        html.H3('¿Cómo está frente a lo habitual?', style={'margin': '28px 0 6px'}),
         html.Div(style={'display': 'flex', 'gap': '16px', 'flexWrap': 'wrap', 'fontSize': '15px'}, children=[
             # dos preguntas separadas: qué variable y de qué forma (cada una con su propia opción marcada)
             html.Div(style=CAJA_SELECTOR, children=[
@@ -678,13 +730,10 @@ def pestana_vigilancia():
                                options=[{'label': 'Día a día (portal)', 'value': 'diaria', 'disabled': not len(e)},
                                         {'label': 'Mes a mes (barras)', 'value': 'mensual'},
                                         {'label': 'Calendario (año × mes)', 'value': 'calendario'}])])]),
-        html.P('Pase el ratón por una barra o una casilla para ver el detalle. En las barras, arrastre para acercar y '
-               'haga doble clic para volver.', style={'fontSize': '13px', 'color': '#666', 'margin': '8px 0'}),
+        html.Div(id='v_leer', children=como_leer('cuota_hidraulica')),
         dcc.Graph(id='v_senal', config={'displaylogo': False}, style={'marginBottom': '28px'}),
         dcc.Graph(id='v_comp', config={'displaylogo': False}, style={'marginBottom': '28px'}),
-        html.H3('Bitácora', style={'margin': '22px 0 6px'}),
-        html.P('Estado de cada día (o mes). Puede ordenar por columna o filtrar, por ejemplo escribiendo Alerta '
-               'bajo «Estado».', style={'fontSize': '13px', 'color': '#666', 'margin': '0 0 6px'}),
+        html.H3('Bitácora: el estado de cada día', style={'margin': '22px 0 6px'}),
         html.Div(id='v_bitacora'),
         html.Details(style={'marginTop': '24px'}, children=[
             html.Summary('¿Son correctos los datos? Comprobaciones automáticas',
@@ -778,12 +827,14 @@ def fig_fuentes_mensual():
                'Importación': 'Importación (Colombia y Perú): alta en 2003-2007, casi nula desde 2016, vuelve en 2023-2024'}
     fig = make_subplots(rows=4, cols=1, shared_xaxes=True, vertical_spacing=0.12,
                         subplot_titles=[titulos[f] for f in sit.FUENTES])
+    pct = m[sit.FUENTES].div(m[sit.FUENTES].sum(axis=1), axis=0) * 100
     for k, f in enumerate(sit.FUENTES, start=1):
         ley = 'legend' if k == 1 else f'legend{k}'   # una leyenda por fila, junto a su gráfica
         fig.add_trace(go.Scatter(x=m.index, y=m[f], mode='lines', line=dict(color=COLOR_FUENTE[f], width=1),
                                  opacity=0.45, name='Energía de cada mes', legend=ley,
-                                 customdata=[f'{MES_ES[d.month - 1]} {d.year}' for d in m.index],
-                                 hovertemplate=f'<b>%{{customdata}}</b> · {f}: %{{y:,.0f}} GWh<extra></extra>'),
+                                 customdata=[[f'{MES_ES[d.month - 1]} {d.year}', p] for d, p in zip(m.index, pct[f])],
+                                 hovertemplate=f'<b>%{{customdata[0]}}</b> · {f}: %{{y:,.0f}} GWh '
+                                               f'(%{{customdata[1]:.1f}} % de la energía del mes)<extra></extra>'),
                       row=k, col=1)
         fig.add_trace(go.Scatter(x=media.index, y=media[f], mode='lines', line=dict(color=COLOR_FUENTE[f], width=2.5),
                                  name='Promedio de los últimos 12 meses', legend=ley,
@@ -816,7 +867,7 @@ def fig_fuentes_mensual():
             font=dict(size=11))})
     fig.update_layout(height=1560, plot_bgcolor='white', paper_bgcolor='white', hovermode='x unified',
                       margin=dict(l=70, r=30, t=110, b=80), hoverlabel=dict(bgcolor='white', font_size=13),
-                      title=dict(text='Cada fuente, mes a mes', x=0, xref='paper', font=dict(size=18, color='#191919'),
+                      title=dict(text='¿Cómo cambió cada fuente desde 2001?', x=0, xref='paper', font=dict(size=18, color='#191919'),
                                  subtitle=dict(text='Línea fina: energía de cada mes. Línea gruesa: promedio de los '
                                                'últimos 12 meses. Cada fila tiene su propia escala. Gris: racionamientos.',
                                                font=dict(size=13, color='#666'))))
@@ -830,12 +881,25 @@ def pestana_fuentes():
         html.P(f'Energía producida en el Sistema Nacional Interconectado desde {FUENTES_M.index.min().year} hasta '
                f'{MES_ES[fin.month - 1]} de {fin.year}, según ARCONEL (SISDAT).', style={'color': '#444'}),
         datos_clave(),
-        dcc.RadioItems(id='f_modo', value='gwh', inline=True, inputStyle={'marginRight': '4px', 'marginLeft': '10px'},
-                       options=[{'label': 'Cantidad (miles de GWh)', 'value': 'gwh'},
-                                {'label': 'Porcentaje del total', 'value': 'pct'}], style={'margin': '14px 0 0'}),
+        # índice: en la prueba piloto no encontraban dónde estaba cada dato de esta pestaña
+        html.Div(style={**CAJA_SELECTOR, 'margin': '16px 0 4px', 'fontSize': '15px'}, children=[
+            html.Div('En esta pestaña hay dos gráficos', style=TITULO_SELECTOR),
+            html.Div([html.A('① Cada año', href='#f_anual_sec', style={'fontWeight': '600'}),
+                      ': cuánta energía produjo el país y de qué fuente; en energía o en porcentaje.']),
+            html.Div([html.A('② Cada fuente, mes a mes', href='#f_mensual_sec', style={'fontWeight': '600'}),
+                      ': hidráulica, térmica, no convencional e importación desde 2001. '
+                      'Pase el ratón por un mes para ver sus GWh y su % del total.'])]),
+        html.H3('① Cada año', id='f_anual_sec', style={'margin': '26px 0 6px'}),
+        html.Div(style={**CAJA_SELECTOR, 'display': 'inline-block'}, children=[
+            html.Div('¿Cómo quieres verlo?', style=TITULO_SELECTOR),
+            dcc.RadioItems(id='f_modo', value='gwh', inline=True,
+                           inputStyle={'marginRight': '5px', 'marginLeft': '4px'}, labelStyle={'marginRight': '14px'},
+                           options=[{'label': 'Energía producida (miles de GWh)', 'value': 'gwh'},
+                                    {'label': 'Porcentaje de cada fuente (suma 100 %)', 'value': 'pct'}])]),
         dcc.Graph(id='f_anual', config={'displaylogo': False}, style={'marginTop': '10px'}),
         html.P('Pulse una fuente en la leyenda para ocultarla; doble clic para verla sola.',
                style={'fontSize': '13px', 'color': '#666', 'margin': '0 0 20px'}),
+        html.H3('② Cada fuente, mes a mes', id='f_mensual_sec', style={'margin': '26px 0 6px'}),
         dcc.Graph(figure=fig_fuentes_mensual(), config={'displaylogo': False})])
 
 ESTILO_H = {'marginTop': '36px', 'marginBottom': '6px'}
@@ -909,14 +973,16 @@ app.layout = html.Div(style={'fontFamily': 'sans-serif', 'maxWidth': '1100px', '
    ]))])])
 
 @app.callback(Output('v_senal', 'figure'), Output('v_comp', 'figure'), Output('v_bitacora', 'children'),
-              Output('v_comp', 'style'),
+              Output('v_comp', 'style'), Output('v_leer', 'children'),
               Input('v_var', 'value'), Input('v_escala', 'value'), Input('refresco', 'n_intervals'))
 def _senal(var, escala, _):
     t, e = datos_portal()
     actual = mes_en_curso(t)
     if escala == 'calendario':   # la composición se oculta: no tiene un eje temporal con el que alinearse
-        return fig_calendario(var, actual), no_update, tabla_bitacora('mensual', e), {'display': 'none'}
-    return fig_senal(var, escala, e, actual), fig_fuentes(escala, e, actual), tabla_bitacora(escala, e), {}
+        return (fig_calendario(var, actual), no_update, tabla_bitacora('mensual', e), {'display': 'none'},
+                como_leer(var))
+    return (fig_senal(var, escala, e, actual), fig_fuentes(escala, e, actual), tabla_bitacora(escala, e), {},
+            como_leer(var))
 
 @app.callback(Output('v_comp', 'figure', allow_duplicate=True), Output('v_senal', 'figure', allow_duplicate=True),
               Input('v_senal', 'relayoutData'), State('v_escala', 'value'), State('v_senal', 'figure'),
