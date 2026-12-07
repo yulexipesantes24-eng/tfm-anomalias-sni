@@ -261,12 +261,10 @@ def titulo_senal(var, escala, s):
     return f'{cuando}: {nombre.lower()} {num_es(abs(d))} puntos {lado} de lo habitual'
 
 CLAVE_COLORES = {   # qué significa cada color, en palabras (prueba piloto: nadie lo dedujo solo del gráfico)
-    'cuota_hidraulica': [('verde', 'Normal', 'dentro de lo que suele pasar en ese mes'),
-                         ('ambar', 'Atención', 'más baja que en 3 de cada 4 años'),
-                         ('rojo', 'Alerta', 'más baja que en cualquier otro año')],
-    'cuota_importacion': [('verde', 'Normal', 'dentro de lo que suele pasar'),
-                          ('ambar', 'Atención', 'más alta que 9 de cada 10 meses'),
-                          ('rojo', 'Alerta', 'más alta que 95 de cada 100 meses')]}
+    'cuota_hidraulica': [('verde', 'Normal', ''), ('ambar', 'Atención:', 'más baja que 3 de cada 4 años'),
+                         ('rojo', 'Alerta:', 'la más baja registrada en ese mes')],
+    'cuota_importacion': [('verde', 'Normal', ''), ('ambar', 'Atención:', 'más alta que 9 de cada 10 meses'),
+                          ('rojo', 'Alerta:', 'más alta que 95 de cada 100 meses')]}
 
 def ejemplo_lectura(var):
     """Ejemplo real para explicar los «puntos»: el mes con la mayor desviación de la serie."""
@@ -278,32 +276,28 @@ def ejemplo_lectura(var):
     return f, s.loc[f, 'valor'], s.loc[f, 'mediana'], d.loc[f]
 
 def como_leer(var):
-    """Recuadro fijo sobre la gráfica: qué es «lo habitual», un cálculo de ejemplo y qué significa cada color."""
-    nombre = sit.VARIABLES[var][0]
+    """Lo mínimo a la vista (qué significa un número y cada color); la definición de «lo habitual», a demanda."""
+    nombre = sit.VARIABLES[var][0].lower()
     f, v, m, d = ejemplo_lectura(var)
-    mes = f'{sit.MES_ES[f.month - 1]} de {f.year}'
-    habitual = (f'lo que suele aportar la {nombre.lower()} en ese mismo mes en los demás años (la mediana)'
-                if var == 'cuota_hidraulica' else
-                'lo que se suele importar en los demás meses del sistema actual (casi siempre 0 %)')
-    caja_color = lambda e: html.Span(style={'display': 'inline-block', 'width': '14px', 'height': '14px',
+    habitual = (f'la mediana de la {nombre} en ese mismo mes en los demás años del sistema actual'
+                if var == 'cuota_hidraulica' else 'la mediana de la importación en los demás meses del sistema actual')
+    caja_color = lambda e: html.Span(style={'display': 'inline-block', 'width': '13px', 'height': '13px',
                                             'background': COLOR_BARRA[e], 'borderRadius': '3px',
-                                            'verticalAlign': 'middle', 'marginRight': '6px'})
+                                            'verticalAlign': 'middle', 'marginRight': '5px'})
     return html.Div(style={'background': '#f4f7fb', 'border': '1px solid #dbe5f0', 'borderRadius': '10px',
-                           'padding': '10px 16px', 'margin': '12px 0 6px', 'fontSize': '14px', 'color': '#333'},
+                           'padding': '8px 14px', 'margin': '12px 0 6px', 'fontSize': '14px', 'color': '#333'},
                     children=[
-        html.Div([html.B('Cómo leer la gráfica. '),
-                  f'Cada barra compara un periodo con lo habitual, es decir, con {habitual}. '
-                  'La línea del cero es lo habitual.'], style={'marginBottom': '6px'}),
-        html.Div([html.B('Ejemplo: '), f'en {mes} la {nombre.lower()} fue el {num_es(v)} % de la energía; '
-                  f'lo habitual en {sit.MES_ES[f.month - 1]} es {num_es(m)} %. ',
-                  html.Span(f'{num_es(v)} − {num_es(m)} = {num_es(d)} puntos', style={
-                      'fontWeight': '700', 'background': '#fff', 'padding': '1px 6px', 'borderRadius': '4px'}),
-                  f', así que la barra {"baja" if d < 0 else "sube"} {num_es(abs(d))} desde el cero.'],
-                 style={'marginBottom': '8px'}),
-        html.Div([html.Span([caja_color(e), html.B(t + ': '), x], style={'marginRight': '22px', 'whiteSpace': 'nowrap'})
-                  for e, t, x in CLAVE_COLORES[var]], style={'display': 'flex', 'flexWrap': 'wrap', 'rowGap': '4px'}),
-        html.Div('Pase el ratón sobre cualquier mes para ver su cálculo.',
-                 style={'fontSize': '13px', 'color': '#666', 'marginTop': '6px'})])
+        html.Div([html.B('−10 puntos' if d < 0 else '+10 puntos'),
+                  f' = 10 puntos {"menos" if d < 0 else "más"} que lo habitual en ese mes. '
+                  f'Ej.: {sit.MES_ES[f.month - 1]} {f.year}: ',
+                  html.Span(f'{num_es(v)} % − {num_es(m)} % habitual = {num_es(d)}', style={'fontWeight': '600'})]),
+        html.Div([html.Span([caja_color(e), html.B(t), f' {x}'], style={'marginRight': '20px', 'whiteSpace': 'nowrap'})
+                  for e, t, x in CLAVE_COLORES[var]], style={'display': 'flex', 'flexWrap': 'wrap', 'marginTop': '5px'}),
+        html.Details([html.Summary('¿Qué es «lo habitual»?', style={'cursor': 'pointer', 'color': '#555',
+                                                                    'fontSize': '13px'}),
+                      html.Div(f'Es {habitual}. Pase el ratón sobre un mes para ver su cálculo.',
+                               style={'fontSize': '13px', 'color': '#555', 'marginTop': '4px'})],
+                     style={'marginTop': '4px'})])
 
 def detalle_hover(texto, nombre, f, v, m, d, e, escala):
     """Texto al pasar el ratón: el mismo cálculo del recuadro, con los números de ese periodo."""
@@ -396,7 +390,7 @@ def fig_senal(var, escala, energias, actual=None):
                else fecha_txt(f) for f, c in zip(s.index, s.en_curso)]
     detalle = [detalle_hover(t, nombre, f, v, m, d, e, escala)
                for t, f, v, m, d, e in zip(texto_f, s.index, s.valor, s.mediana, s.desvio, s.estado)]
-    clave = {e: f'{t}: {x}' for e, t, x in CLAVE_COLORES[var]}
+    clave = sit.ESTADOS
     for est in ['verde', 'ambar', 'rojo']:
         g = s.estado == est
         nombre_leyenda = clave[est]
@@ -451,7 +445,7 @@ def fig_senal(var, escala, energias, actual=None):
         title=dict(text=titulo_senal(var, escala, s), x=0, xref='paper', xanchor='left', font=dict(size=19, color='#191919'),
                    subtitle=dict(text=('Cada barra es un mes' if escala == 'mensual' else
                                        'Cada barra son los últimos 7 días hasta esa fecha') +
-                                 '. Barra hacia abajo: menos que lo habitual; hacia arriba: más.',
+                                 '.',
                                  font=dict(size=13, color='#666'))),
         height=620, margin=dict(l=75, r=140, t=150, b=90), plot_bgcolor='white', paper_bgcolor='white',
         barmode='relative', bargap=bargap, barcornerradius=3, hoverlabel=dict(bgcolor='white', font_size=13),
@@ -526,8 +520,7 @@ def fig_calendario(var, actual=None):
     fig.update_layout(
         title=dict(text=titulo_senal(var, 'mensual', s), x=0, xref='paper', xanchor='left',
                    font=dict(size=19, color='#191919'),
-                   subtitle=dict(text='Filas: años. Columnas: meses. El número es la diferencia con lo habitual, en '
-                                      'puntos (−10 = 10 puntos menos).  Borde negro: racionamiento  ·  * mes en curso',
+                   subtitle=dict(text='Cada casilla es un mes. Borde negro: racionamiento · * mes en curso',
                                  font=dict(size=13, color='#666'))),
         height=140 + (56 if len(anios) <= 10 else 40) * len(anios), margin=dict(l=75, r=140, t=130, b=30), plot_bgcolor='white',
         paper_bgcolor='white', hoverlabel=dict(bgcolor='white', font_size=13))
@@ -564,7 +557,7 @@ def fig_fuentes(escala, energias, actual=None, rango=None):
         x0, x1 = c.index[0] - pd.DateOffset(days=20), c.index[-1] + pd.DateOffset(days=20)
         fig.update_xaxes(**eje_mensual(*(rango or rango_inicial(c.index))))
         anotar_anios(fig, x0, x1, rango or rango_inicial(c.index))
-        sub = 'Cada barra es un mes y suma 100 %. Cuando falta agua, la térmica y la importación ocupan su lugar.'
+        sub = 'Cada barra es un mes y suma 100 %.'
     else:
         margen = pd.Timedelta(days=1 if len(c) > 7 else 4)
         marcas = pd.date_range(c.index[0], c.index[-1], periods=min(len(c), 8)).normalize().unique()
@@ -592,12 +585,10 @@ def tabla_bitacora(escala, energias):
                       **{sit.VARIABLES[v][0]: (num_es(r[v]) + ' %' if pd.notna(r[v]) else '') for v in sit.VARIABLES}})
     columnas = ['Fecha', 'Estado'] + [sit.VARIABLES[v][0] for v in sit.VARIABLES]
     if escala == 'diaria' and len(b):   # prueba piloto: «solo sale el 3 de diciembre» → decir por qué no llega a hoy
-        nota = (f'Una fila por día completo, del más reciente al más antiguo. El último es el {fecha_txt(b.index.max())}: '
-                'CENACE publica cada día completo con 2 o 3 días de retraso, por eso la tabla no llega a hoy. '
-                'Lo de hoy está en las tarjetas de arriba.')
+        nota = (f'Último día completo: {fecha_txt(b.index.max())} (CENACE lo publica con 2 o 3 días de retraso; '
+                'lo de hoy está en las tarjetas de arriba).')
     else:
-        nota = 'Una fila por mes, del más reciente al más antiguo.'
-    nota += ' Para ver solo las alertas, escriba Alerta bajo «Estado».'
+        nota = 'Un mes por fila.'
     return html.Div([html.P(nota, style={'fontSize': '13px', 'color': '#666', 'margin': '0 0 6px'}), dash_table.DataTable(
         data=filas, columns=[{'name': c, 'id': c} for c in columnas], page_size=10, sort_action='native',
         filter_action='native', filter_options={'placeholder_text': 'filtrar…', 'case': 'insensitive'},
@@ -656,9 +647,6 @@ def resumen_visita(desde):
     else:
         cuerpo = [html.Span(f"{r['n']} {unidad[r['n'] != 1]} nuevos:  "), chip('rojo', f"{r['rojo']} en alerta"), ' ',
                   chip('ambar', f"{r['ambar']} en atención"), ' ', chip('verde', f"{r['verde']} normales")]
-        if r['fechas_alerta']:
-            cuerpo.append(html.Div('Fechas a revisar: ' + ', '.join(fecha_txt(f) for f in r['fechas_alerta'][-10:]),
-                                   style={'fontSize': '13px', 'color': '#555', 'marginTop': '6px'}))
     return html.Div(style={'background': '#fff', 'borderRadius': '10px', 'padding': '10px 16px', 'marginTop': '12px',
                            'border': '1px solid #e7e7e7'},
                     children=[html.Div(cab, style={'fontWeight': '600', 'marginBottom': '6px'})] + cuerpo), \
@@ -697,11 +685,8 @@ def ahora_mismo():
                                      f"{num_es(b['cuota_hidraulica'] * 100, 1)} % hidráulica, "
                                      f"{num_es(b['termica'] / b['total'] * 100, 1)} % térmica, "
                                      f"{num_es(b['cuota_importacion'] * 100, 1)} % importación", COLOR_FUENTE['Térmica']))
-    n_dias = int(sit.energias_diarias(r)['produccion_total'].notna().sum())
     return html.Div(style={'marginTop': '16px'}, children=[
-        html.H3('Ahora mismo en el sistema', style={'margin': '0 0 4px'}),
-        html.P(f'Portal de Información Operativa de CENACE, capturado dos veces al día ({n_dias} días acumulados).',
-               style={'fontSize': '13px', 'color': '#666', 'margin': '0 0 8px'}),
+        html.H3('Ahora mismo en el sistema', style={'margin': '0 0 8px'}),
         html.Div(tarjetas, style={'display': 'flex', 'gap': '14px', 'flexWrap': 'wrap'})])
 
 CAJA_SELECTOR = {'background': '#fff', 'border': '1px solid #e2e2e2', 'borderRadius': '10px', 'padding': '8px 14px'}
@@ -803,9 +788,8 @@ def fig_fuentes_anual(modo):
                        bgcolor='rgba(255,255,255,0.88)', borderpad=3)
     titulo = ('¿Cuánta energía produce el país y de qué fuente?' if modo == 'gwh'
               else '¿Qué parte de la energía viene de cada fuente?')
-    sub = (f'Energía producida cada año, en miles de GWh. {ultimo}: solo enero-{MES_ES[fin.month - 1][:3]} (rayado). '
-           'En rojo, bajo el año, los racionamientos.' if modo == 'gwh' else
-           'Cada barra es un año y suma 100 %. En rojo, bajo el año, los racionamientos.')
+    sub = (f'Miles de GWh por año. {ultimo} rayado: solo ene-{MES_ES[fin.month - 1][:3]}. En rojo: racionamientos.'
+           if modo == 'gwh' else 'Cada barra es un año y suma 100 %. En rojo: racionamientos.')
     fig.update_layout(barmode='stack', bargap=0.35, height=620, plot_bgcolor='white', paper_bgcolor='white',
                       margin=dict(l=70, r=30, t=95, b=110), hovermode='x unified',
                       title=dict(text=titulo, x=0, xref='paper', font=dict(size=18, color='#191919'),
@@ -868,8 +852,7 @@ def fig_fuentes_mensual():
     fig.update_layout(height=1560, plot_bgcolor='white', paper_bgcolor='white', hovermode='x unified',
                       margin=dict(l=70, r=30, t=110, b=80), hoverlabel=dict(bgcolor='white', font_size=13),
                       title=dict(text='¿Cómo cambió cada fuente desde 2001?', x=0, xref='paper', font=dict(size=18, color='#191919'),
-                                 subtitle=dict(text='Línea fina: energía de cada mes. Línea gruesa: promedio de los '
-                                               'últimos 12 meses. Cada fila tiene su propia escala. Gris: racionamientos.',
+                                 subtitle=dict(text='Cada fila tiene su propia escala. Gris: racionamientos.',
                                                font=dict(size=13, color='#666'))))
     return guia(fig)
 
@@ -878,17 +861,14 @@ def pestana_fuentes():
         return html.P('Faltan los datos de SISDAT (data/procesado/sisdat_sni_por_tipo_gwh.csv).')
     fin = FUENTES_M.index.max()
     return html.Div(style={'paddingTop': '12px'}, children=[
-        html.P(f'Energía producida en el Sistema Nacional Interconectado desde {FUENTES_M.index.min().year} hasta '
-               f'{MES_ES[fin.month - 1]} de {fin.year}, según ARCONEL (SISDAT).', style={'color': '#444'}),
+        html.P(f'Energía producida en el país, {FUENTES_M.index.min().year} a {MES_ES[fin.month - 1]} {fin.year}. '
+               'Fuente: ARCONEL.', style={'color': '#666', 'fontSize': '14px'}),
         datos_clave(),
         # índice: en la prueba piloto no encontraban dónde estaba cada dato de esta pestaña
-        html.Div(style={**CAJA_SELECTOR, 'margin': '16px 0 4px', 'fontSize': '15px'}, children=[
-            html.Div('En esta pestaña hay dos gráficos', style=TITULO_SELECTOR),
-            html.Div([html.A('① Cada año', href='#f_anual_sec', style={'fontWeight': '600'}),
-                      ': cuánta energía produjo el país y de qué fuente; en energía o en porcentaje.']),
-            html.Div([html.A('② Cada fuente, mes a mes', href='#f_mensual_sec', style={'fontWeight': '600'}),
-                      ': hidráulica, térmica, no convencional e importación desde 2001. '
-                      'Pase el ratón por un mes para ver sus GWh y su % del total.'])]),
+        html.Div(style={'margin': '14px 0 4px', 'fontSize': '15px'}, children=[
+            html.Span('Ir a: ', style={'color': '#555'}),
+            html.A('① Cada año', href='#f_anual_sec', style={'fontWeight': '600', 'marginRight': '18px'}),
+            html.A('② Cada fuente, mes a mes', href='#f_mensual_sec', style={'fontWeight': '600'})]),
         html.H3('① Cada año', id='f_anual_sec', style={'margin': '26px 0 6px'}),
         html.Div(style={**CAJA_SELECTOR, 'display': 'inline-block'}, children=[
             html.Div('¿Cómo quieres verlo?', style=TITULO_SELECTOR),
@@ -897,8 +877,6 @@ def pestana_fuentes():
                            options=[{'label': 'Energía producida (miles de GWh)', 'value': 'gwh'},
                                     {'label': 'Porcentaje de cada fuente (suma 100 %)', 'value': 'pct'}])]),
         dcc.Graph(id='f_anual', config={'displaylogo': False}, style={'marginTop': '10px'}),
-        html.P('Pulse una fuente en la leyenda para ocultarla; doble clic para verla sola.',
-               style={'fontSize': '13px', 'color': '#666', 'margin': '0 0 20px'}),
         html.H3('② Cada fuente, mes a mes', id='f_mensual_sec', style={'margin': '26px 0 6px'}),
         dcc.Graph(figure=fig_fuentes_mensual(), config={'displaylogo': False})])
 
