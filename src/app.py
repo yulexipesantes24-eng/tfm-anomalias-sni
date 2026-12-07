@@ -71,6 +71,17 @@ SERIES = {
     'produccion_dia': ('Producción neta de energía', 'GWh al mes', np.exp(panel['produccion_dia']) * dias, 'descenso'),
 }
 
+def guia(fig, y=False):
+    """Línea de guía punteada que sigue al ratón (de arriba abajo de la gráfica) para leer con precisión la fecha
+    o el mes que se está mirando. Se aplica a todas las gráficas."""
+    picos = dict(showspikes=True, spikemode='across', spikesnap='cursor', spikedash='dot', spikecolor='#191919',
+                 spikethickness=1)
+    fig.update_xaxes(**picos)
+    if y:
+        fig.update_yaxes(**picos)
+    fig.update_layout(spikedistance=-1, hoverdistance=100)
+    return fig
+
 def fig_cronologia(fecha_ref):
     fig = go.Figure()
     nombres = list(METODOS.values())
@@ -93,7 +104,7 @@ def fig_cronologia(fecha_ref):
     fig.update_layout(height=300, margin=dict(l=10, r=10, t=20, b=40), showlegend=False, plot_bgcolor='white',
                       xaxis_title='Fecha en que la alerta estuvo disponible' if fecha_ref == 'publicacion'
                       else 'Último día del mes al que corresponden los datos')
-    return fig
+    return guia(fig)
 
 def fig_serie(var):
     titulo, unidad, y, riesgo = SERIES[var]
@@ -114,7 +125,7 @@ def fig_serie(var):
                       title=dict(text=f'{titulo} ({unidad}). Se considera riesgo un {riesgo}.', font=dict(size=13)),
                       legend=dict(orientation='h', y=1.02, x=1, xanchor='right', yanchor='bottom'),
                       yaxis=dict(title=unidad, gridcolor='#eee'))
-    return fig
+    return guia(fig)
 
 def fig_composicion():
     c = comp.loc['2017-04-01':]
@@ -130,7 +141,7 @@ def fig_composicion():
     fig.update_layout(height=320, margin=dict(l=10, r=10, t=20, b=40), plot_bgcolor='white',
                       legend=dict(orientation='h', y=1.02, x=1, xanchor='right', yanchor='bottom'),
                       yaxis=dict(title='GWh al mes', gridcolor='#eee'))
-    return fig
+    return guia(fig)
 
 def fig_centrales(mes):
     m = pd.Timestamp(mes)
@@ -146,7 +157,7 @@ def fig_centrales(mes):
                       xaxis=dict(title='GWh por debajo (naranja) o por encima (azul) de lo normal para ese mes',
                                  gridcolor='#eee', zeroline=False),
                       title=dict(text=f'Centrales hidráulicas principales en {mes_txt(m)}', font=dict(size=13)))
-    return fig
+    return guia(fig)
 
 def fig_versiones(var, mes):
     x = vint[(vint.variable == var) & (vint.mes == pd.Timestamp(mes))].sort_values('fecha_publicacion')
@@ -164,7 +175,7 @@ def fig_versiones(var, mes):
     if len(x):
         ini = x.fecha_publicacion.min() - pd.Timedelta(days=20); fin = x.fecha_publicacion.max() + pd.Timedelta(days=20)
         eje_meses(fig, ini, fin, cada=2)
-    return fig
+    return guia(fig)
 
 def tabla_sensibilidad():
     if sens is None:
@@ -379,7 +390,7 @@ def fig_senal(var, escala, energias, actual=None):
         x0, x1 = s.index[0] - pd.DateOffset(days=20), s.index[-1] + pd.DateOffset(days=20)
         fig.update_xaxes(**eje_mensual(*rango_inicial(s.index)))
         anotar_anios(fig, x0, x1, rango_inicial(s.index))
-        bargap = 0.25
+        bargap = 0.35
     else:
         margen = pd.Timedelta(days=1 if len(s) > 7 else 4)
         marcas = pd.date_range(s.index[0], s.index[-1], periods=min(len(s), 8)).normalize().unique()
@@ -394,10 +405,10 @@ def fig_senal(var, escala, energias, actual=None):
                                  ('. Lo habitual = mediana del mismo mes en los demás años del mismo sistema.' if var != 'cuota_importacion'
                                   else '. Lo habitual = mediana de los demás meses del mismo sistema (casi siempre 0 %).'),
                                  font=dict(size=13, color='#666'))),
-        height=540, margin=dict(l=70, r=140, t=140, b=75), plot_bgcolor='white', paper_bgcolor='white',
+        height=620, margin=dict(l=75, r=140, t=150, b=90), plot_bgcolor='white', paper_bgcolor='white',
         barmode='relative', bargap=bargap, barcornerradius=3, hoverlabel=dict(bgcolor='white', font_size=13),
         legend=dict(orientation='h', y=-0.2, x=0, font=dict(size=13), traceorder='normal'), dragmode='zoom')
-    return fig
+    return guia(fig)
 
 def fig_calendario(var, actual=None):
     """Calendario año × mes: filas = años, columnas = meses. Los nombres de los meses se leen en horizontal y cada
@@ -438,7 +449,7 @@ def fig_calendario(var, actual=None):
               [0.66, COLOR_BARRA['ambar']], [0.67, COLOR_BARRA['rojo']], [1, COLOR_BARRA['rojo']]]
     meses = [m[:3] for m in MES_ES]
     fig = go.Figure(go.Heatmap(z=z, x=meses, y=[str(a) for a in anios], zmin=0, zmax=2, colorscale=escala,
-                               showscale=False, xgap=3, ygap=3, text=texto, texttemplate='%{text}',
+                               showscale=False, xgap=5, ygap=5, text=texto, texttemplate='%{text}',
                                textfont=dict(size=13 if len(anios) <= 10 else 11), hovertext=hover, hoverinfo='text'))
     # racionamientos: borde negro en los meses afectados
     for n, i, f in RAC_TODOS:
@@ -472,9 +483,9 @@ def fig_calendario(var, actual=None):
                                       '<span style="color:#dc3c3d">■</span> alerta  ·  '
                                       'borde negro: racionamiento  ·  * mes en curso',
                                  font=dict(size=13, color='#666'))),
-        height=120 + (52 if len(anios) <= 10 else 32) * len(anios), margin=dict(l=70, r=140, t=120, b=20), plot_bgcolor='white',
+        height=140 + (56 if len(anios) <= 10 else 40) * len(anios), margin=dict(l=75, r=140, t=130, b=30), plot_bgcolor='white',
         paper_bgcolor='white', hoverlabel=dict(bgcolor='white', font_size=13))
-    return fig
+    return guia(fig, y=True)
 
 def fig_fuentes(escala, energias, actual=None, rango=None):
     """De dónde vino la energía: barras al 100 % por fuente. Comparte el eje temporal con la señal."""
@@ -519,11 +530,11 @@ def fig_fuentes(escala, energias, actual=None, rango=None):
     fig.update_layout(
         title=dict(text='¿De dónde vino la energía?', x=0, xref='paper', xanchor='left',
                    font=dict(size=17, color='#191919'), subtitle=dict(text=sub, font=dict(size=13, color='#666'))),
-        barmode='stack', bargap=0.25 if escala == 'mensual' else 0.35, height=450,
-        margin=dict(l=70, r=140, t=90, b=75), plot_bgcolor='white', paper_bgcolor='white', showlegend=True,
+        barmode='stack', bargap=0.35 if escala == 'mensual' else 0.4, height=520,
+        margin=dict(l=75, r=140, t=110, b=95), plot_bgcolor='white', paper_bgcolor='white', showlegend=True,
         legend=dict(orientation='h', x=0, y=-0.25, font=dict(size=13), traceorder='normal'),
         hovermode='x unified', hoverlabel=dict(bgcolor='white', font_size=13))
-    return fig
+    return guia(fig)
 
 def tabla_bitacora(escala, energias):
     b = sit.estados_por_fecha(MENSUAL, escala, energias).sort_index(ascending=False)
@@ -669,8 +680,8 @@ def pestana_vigilancia():
                                         {'label': 'Calendario (año × mes)', 'value': 'calendario'}])])]),
         html.P('Pase el ratón por una barra o una casilla para ver el detalle. En las barras, arrastre para acercar y '
                'haga doble clic para volver.', style={'fontSize': '13px', 'color': '#666', 'margin': '8px 0'}),
-        dcc.Graph(id='v_senal', config={'displaylogo': False}),
-        dcc.Graph(id='v_comp', config={'displaylogo': False}),
+        dcc.Graph(id='v_senal', config={'displaylogo': False}, style={'marginBottom': '28px'}),
+        dcc.Graph(id='v_comp', config={'displaylogo': False}, style={'marginBottom': '28px'}),
         html.H3('Bitácora', style={'margin': '22px 0 6px'}),
         html.P('Estado de cada día (o mes). Puede ordenar por columna o filtrar, por ejemplo escribiendo Alerta '
                'bajo «Estado».', style={'fontSize': '13px', 'color': '#666', 'margin': '0 0 6px'}),
@@ -746,7 +757,7 @@ def fig_fuentes_anual(modo):
     sub = (f'Energía producida cada año, en miles de GWh. {ultimo}: solo enero-{MES_ES[fin.month - 1][:3]} (rayado). '
            'En rojo, bajo el año, los racionamientos.' if modo == 'gwh' else
            'Cada barra es un año y suma 100 %. En rojo, bajo el año, los racionamientos.')
-    fig.update_layout(barmode='stack', bargap=0.25, height=530, plot_bgcolor='white', paper_bgcolor='white',
+    fig.update_layout(barmode='stack', bargap=0.35, height=620, plot_bgcolor='white', paper_bgcolor='white',
                       margin=dict(l=70, r=30, t=95, b=110), hovermode='x unified',
                       title=dict(text=titulo, x=0, xref='paper', font=dict(size=18, color='#191919'),
                                  subtitle=dict(text=sub, font=dict(size=13, color='#666'))),
@@ -756,7 +767,7 @@ def fig_fuentes_anual(modo):
                      range=[a.index.min() - 0.6, a.index.max() + 0.6])
     fig.update_yaxes(title='miles de GWh por año' if modo == 'gwh' else '% de la energía', gridcolor='#eeeeee',
                      ticksuffix='' if modo == 'gwh' else ' %', range=None if modo == 'gwh' else [0, 100])
-    return fig
+    return guia(fig)
 
 def fig_fuentes_mensual():
     m = FUENTES_M
@@ -765,7 +776,7 @@ def fig_fuentes_mensual():
                'Térmica': 'Térmica: bajó con las hidroeléctricas nuevas y vuelve a subir cuando falta agua',
                'No convencional': 'No convencional (biomasa, eólica, solar, biogás): pequeña; sube con la zafra de la caña',
                'Importación': 'Importación (Colombia y Perú): alta en 2003-2007, casi nula desde 2016, vuelve en 2023-2024'}
-    fig = make_subplots(rows=4, cols=1, shared_xaxes=True, vertical_spacing=0.095,
+    fig = make_subplots(rows=4, cols=1, shared_xaxes=True, vertical_spacing=0.12,
                         subplot_titles=[titulos[f] for f in sit.FUENTES])
     for k, f in enumerate(sit.FUENTES, start=1):
         ley = 'legend' if k == 1 else f'legend{k}'   # una leyenda por fila, junto a su gráfica
@@ -803,13 +814,13 @@ def fig_fuentes_mensual():
         fig.update_layout({('legend' if k == 1 else f'legend{k}'): dict(
             x=0.005, y=dominio[1], xanchor='left', yanchor='top', orientation='h', bgcolor='rgba(255,255,255,0.85)',
             font=dict(size=11))})
-    fig.update_layout(height=1300, plot_bgcolor='white', paper_bgcolor='white', hovermode='x unified',
+    fig.update_layout(height=1560, plot_bgcolor='white', paper_bgcolor='white', hovermode='x unified',
                       margin=dict(l=70, r=30, t=110, b=80), hoverlabel=dict(bgcolor='white', font_size=13),
                       title=dict(text='Cada fuente, mes a mes', x=0, xref='paper', font=dict(size=18, color='#191919'),
                                  subtitle=dict(text='Línea fina: energía de cada mes. Línea gruesa: promedio de los '
                                                'últimos 12 meses. Cada fila tiene su propia escala. Gris: racionamientos.',
                                                font=dict(size=13, color='#666'))))
-    return fig
+    return guia(fig)
 
 def pestana_fuentes():
     if not len(FUENTES_M):
@@ -822,7 +833,7 @@ def pestana_fuentes():
         dcc.RadioItems(id='f_modo', value='gwh', inline=True, inputStyle={'marginRight': '4px', 'marginLeft': '10px'},
                        options=[{'label': 'Cantidad (miles de GWh)', 'value': 'gwh'},
                                 {'label': 'Porcentaje del total', 'value': 'pct'}], style={'margin': '14px 0 0'}),
-        dcc.Graph(id='f_anual', config={'displaylogo': False}),
+        dcc.Graph(id='f_anual', config={'displaylogo': False}, style={'marginTop': '10px'}),
         html.P('Pulse una fuente en la leyenda para ocultarla; doble clic para verla sola.',
                style={'fontSize': '13px', 'color': '#666', 'margin': '0 0 20px'}),
         dcc.Graph(figure=fig_fuentes_mensual(), config={'displaylogo': False})])
