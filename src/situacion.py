@@ -147,11 +147,16 @@ def balance(resumen_pestana: pd.DataFrame) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ señal y umbrales
-def detectar_regimenes(serie: pd.Series, min_meses: int = 24) -> pd.Timestamp:
+def detectar_regimenes(serie: pd.Series, min_meses: int = 24, salto_min: float = 15.0,
+                       anios_min: int = 5) -> pd.Timestamp | None:
     """Punto de cambio de nivel más fuerte de una serie mensual (en proporción o %), tras quitar la estacionalidad
     con la media de cada mes. Es la segmentación binaria por mínimos cuadrados (un cambio en la media; Killick et al.,
     2012, la generalizan a varios cambios con PELT). En la cuota hidráulica sale agosto de 2016: la entrada de las
-    grandes hidroeléctricas, que separa dos sistemas eléctricos distintos."""
+    grandes hidroeléctricas, que separa dos sistemas eléctricos distintos.
+
+    Solo se acepta como cambio de sistema si el nivel medio cambia al menos `salto_min` puntos porcentuales y cada
+    lado tiene al menos `anios_min` años de datos; si no, devuelve None. Así una crisis (2023-2024, unos 9 puntos y
+    pocos años después) no se confunde con un cambio estructural del parque generador."""
     y = serie.dropna()
     z = (y - y.groupby(y.index.month).transform("mean")).to_numpy()
     mejor, k_mejor = np.inf, None
@@ -160,6 +165,13 @@ def detectar_regimenes(serie: pd.Series, min_meses: int = 24) -> pd.Timestamp:
         coste = ((a - a.mean()) ** 2).sum() + ((b - b.mean()) ** 2).sum()
         if coste < mejor:
             mejor, k_mejor = coste, k
+    if k_mejor is None:
+        return None
+    antes, despues = y.iloc[:k_mejor], y.iloc[k_mejor:]
+    escala = 100 if y.max() <= 1.5 else 1      # admite proporciones (0-1) o porcentajes
+    salto = abs(despues.mean() - antes.mean()) * escala
+    if salto < salto_min or len(antes) < 12 * anios_min or len(despues) < 12 * anios_min:
+        return None
     return y.index[k_mejor]
 
 

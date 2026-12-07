@@ -198,7 +198,7 @@ _tipo = D / 'sisdat_sni_por_tipo_gwh.csv'
 SISDAT_TIPO = pd.read_csv(_tipo, parse_dates=['mes'], index_col='mes') if _tipo.exists() else None
 MENSUAL = sit.mensual_historico(panel, comp, SISDAT_TIPO)
 CAMBIO_DETECTADO = sit.detectar_regimenes(MENSUAL['cuota_hidraulica'])
-sit.CAMBIOS_REGIMEN = [sit.regimen_desde(CAMBIO_DETECTADO)]
+sit.CAMBIOS_REGIMEN = [sit.regimen_desde(CAMBIO_DETECTADO)] if CAMBIO_DETECTADO is not None else []
 COMPOSICION = sit.composicion_mensual(panel, comp, SISDAT_TIPO)
 COLOR_FUENTE = {'Hidráulica': '#257de0', 'Térmica': '#f47230', 'No convencional': '#00b894', 'Importación': '#6a4ce2'}
 ESTADO = {'verde': ('#0aac23', '✓', '#ffffff'), 'ambar': ('#fbb315', '▲', '#0b0b0b'),
@@ -450,7 +450,7 @@ def fig_calendario(var, actual=None):
                                font=dict(size=11, color='#888'))
     # años del sistema nuevo que aún no tienen referencia (filas vacías tras el cambio de régimen)
     vacios = [a for a in anios if not any(pd.Timestamp(a, m, 1) in s.index for m in range(1, 13))]
-    if vacios:
+    if vacios and CAMBIO_DETECTADO is not None:
         fila = (anios.index(vacios[0]) + anios.index(vacios[-1])) / 2
         fig.add_annotation(x=5.5, y=fila, text=f'{vacios[0]}-{vacios[-1]}: el sistema cambió en '
                            f'{MES_ES[CAMBIO_DETECTADO.month - 1]} de {CAMBIO_DETECTADO.year} (entran las grandes '
