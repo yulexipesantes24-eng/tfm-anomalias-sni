@@ -256,10 +256,12 @@ def eje_mensual(x0, x1):
     x0, x1 = pd.Timestamp(x0), pd.Timestamp(x1)
     meses = (x1.year - x0.year) * 12 + x1.month - x0.month
     marcas = list(pd.date_range(x0.to_period('M').start_time, x1, freq='MS'))
-    if meses > 96:
-        return dict(range=[x0, x1], tickmode='array', tickvals=marcas, ticktext=['' for _ in marcas], ticks='outside',
-                    ticklen=3, tickcolor='#bbb', showgrid=False, tickangle=0, ticklabelmode='instant',
-                    minor=dict(ticks=''))
+    if meses > 96:   # periodo largo: como en «Fuentes de energía», un rótulo por trimestre con el año en enero
+        trim = [m for m in marcas if m.month in (1, 4, 7, 10)]
+        return dict(range=[x0, x1], tickmode='array', tickvals=trim, tickangle=-90, ticks='outside', ticklen=3,
+                    tickcolor='#bbb', showgrid=False, ticklabelmode='instant', tickfont=dict(size=10, color='#555'),
+                    ticktext=[f'<b>{MES_ES[m.month - 1][:3]} {m.year}</b>' if m.month == 1 else MES_ES[m.month - 1][:3]
+                              for m in trim], minor=dict(ticks='outside', ticklen=2, tickcolor='#ddd', dtick='M1'))
     vertical = meses > 36
     return dict(range=[x0, x1], tickmode='array', tickvals=marcas, ticktext=[MES_ES[m.month - 1][:3] for m in marcas],
                 ticks='', showgrid=False, tickangle=-90 if vertical else 0,
@@ -271,10 +273,9 @@ def rango_inicial(fechas):
     return [max(fechas.min() - pd.DateOffset(days=20), fin - pd.DateOffset(years=4)), fin]
 
 def texto_anio(anio, anios_visibles):
-    """Con muchos años a la vista los rótulos no caben enteros: se abrevian (05 = 2005) salvo cada cinco años."""
-    if anios_visibles <= 12:
-        return f'<b>{anio}</b>'
-    return f'<b>{anio}</b>' if anio % 5 == 0 else f'{anio % 100:02d}'
+    """Año bajo sus meses. Con más de 8 años a la vista el año ya va en el propio eje («ene 2005»), así que esta
+    segunda línea se deja vacía para no repetirlo."""
+    return f'<b>{anio}</b>' if anios_visibles <= 8.5 else ''
 
 def anotar_anios(fig, x0, x1, visible=None):
     """Segunda línea del eje: el año centrado bajo sus meses y una raya entre diciembre y enero.
@@ -287,7 +288,7 @@ def anotar_anios(fig, x0, x1, visible=None):
         fig.add_annotation(x=centro, xref='x', yref='paper', y=0, yshift=-44, text=texto_anio(anio, n_vis),
                            name=f'anio{anio}', showarrow=False, font=dict(size=13, color='#191919'))
         fig.add_shape(type='line', xref='x', yref='paper', x0=ini - pd.Timedelta(days=15), x1=ini - pd.Timedelta(days=15),
-                      y0=0, y1=-0.15, line=dict(color='#bbb', width=1))
+                      y0=0, y1=-0.15 if n_vis <= 8.5 else 0, name=f'sep{anio}', line=dict(color='#bbb', width=1))
 
 def patch_anios(fig_json, patch, rango):
     """Actualiza en el navegador el texto de los años según el periodo visible (sin redibujar la gráfica)."""
@@ -296,6 +297,9 @@ def patch_anios(fig_json, patch, rango):
         nombre = ann.get('name') or ''
         if nombre.startswith('anio'):
             patch['layout']['annotations'][k]['text'] = texto_anio(int(nombre[4:]), n_vis)
+    for k, sh in enumerate((fig_json or {}).get('layout', {}).get('shapes', [])):
+        if (sh.get('name') or '').startswith('sep'):   # la raya entre años solo cuando el año va en segunda línea
+            patch['layout']['shapes'][k]['y1'] = -0.15 if n_vis <= 8.5 else 0
 
 def mes_en_curso(t):
     """Cuotas del mes en curso según la pestaña mensual del portal (días transcurridos), si aún no hay informe."""
@@ -511,6 +515,7 @@ def fig_fuentes(escala, energias, actual=None, rango=None):
                          ticktext=[f'{m.day} {MES_ES[m.month - 1]}' for m in marcas])
         sub = 'Cada barra es un día y suma 100 %.'
     fig.update_yaxes(range=[0, 100], ticksuffix=' %', dtick=25, gridcolor='#eeeeee', title='% de la energía')
+    fig.update_xaxes(hoverformat='%m/%Y' if escala == 'mensual' else '%d/%m/%Y')
     fig.update_layout(
         title=dict(text='¿De dónde vino la energía?', x=0, xref='paper', xanchor='left',
                    font=dict(size=17, color='#191919'), subtitle=dict(text=sub, font=dict(size=13, color='#666'))),
@@ -766,7 +771,9 @@ def fig_fuentes_mensual():
         ley = 'legend' if k == 1 else f'legend{k}'   # una leyenda por fila, junto a su gráfica
         fig.add_trace(go.Scatter(x=m.index, y=m[f], mode='lines', line=dict(color=COLOR_FUENTE[f], width=1),
                                  opacity=0.45, name='Energía de cada mes', legend=ley,
-                                 hovertemplate=f'{f}: %{{y:,.0f}} GWh<extra></extra>'), row=k, col=1)
+                                 customdata=[f'{MES_ES[d.month - 1]} {d.year}' for d in m.index],
+                                 hovertemplate=f'<b>%{{customdata}}</b> · {f}: %{{y:,.0f}} GWh<extra></extra>'),
+                      row=k, col=1)
         fig.add_trace(go.Scatter(x=media.index, y=media[f], mode='lines', line=dict(color=COLOR_FUENTE[f], width=2.5),
                                  name='Promedio de los últimos 12 meses', legend=ley,
                                  hovertemplate=f'Promedio 12 meses: %{{y:,.0f}} GWh<extra></extra>'), row=k, col=1)
@@ -784,7 +791,7 @@ def fig_fuentes_mensual():
     for ann in fig.layout.annotations:
         ann.update(x=0, xanchor='left', font=dict(size=13, color='#191919'))
     trim = pd.date_range(f'{m.index.min().year}-01-01', m.index.max(), freq='QS')
-    fig.update_xaxes(showgrid=False, showticklabels=True, tickmode='array', tickvals=list(trim), tickangle=-90, tickfont=dict(size=10),
+    fig.update_xaxes(hoverformat='%m/%Y', showgrid=False, showticklabels=True, tickmode='array', tickvals=list(trim), tickangle=-90, tickfont=dict(size=10),
                      ticktext=[f'<b>{MES_ES[d.month - 1][:3]} {d.year}</b>' if d.month == 1 else MES_ES[d.month - 1][:3]
                                for d in trim])
     fig.update_xaxes(rangeselector=dict(buttons=[dict(count=5, label='5 años', step='year', stepmode='backward'),
