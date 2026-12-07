@@ -18,9 +18,12 @@ src/
   detectar.py         detección retrospectiva y en tiempo real + evaluación por evento
   sensibilidad.py     evaluación con distintas configuraciones de parámetros
   figuras.py          figuras de la memoria
+  figura_evolucion.py figura 4: evolución de la energía hidráulica frente a lo habitual (2020-2026)
+  figura_fuentes.py   figuras 5 y 6: energía por fuente, anual y mes a mes (2001-2026)
+  evaluacion_final.py evaluación final sin información futura (OE3): 4 racionamientos, permutación y sensibilidad
   app.py              dashboard (Plotly Dash)
   portal_cenace.py    descarga y lectura del portal de Información Operativa
-  situacion.py        semáforo de la situación actual (mes en curso frente al mismo mes de años anteriores)
+  situacion.py        señal, umbrales, bitácora y comprobaciones de datos de la pestaña Vigilancia
   vigilancia.py       vigilancia diaria con p-valores conformes (versión inicial)
 tests/                pruebas automáticas (pytest)
 data/
@@ -45,6 +48,9 @@ python src/sisdat.py       data/crudo/sisdat_arconel data/procesado
 python src/detectar.py     data/procesado
 python src/sensibilidad.py data/procesado
 python src/figuras.py      data/procesado docs/figuras
+python src/figura_evolucion.py data/procesado data/portal docs/figuras
+python src/figura_fuentes.py   data/procesado docs/figuras
+python src/evaluacion_final.py data/procesado
 
 # Dashboard
 python src/app.py data/procesado data/portal   # http://127.0.0.1:8050

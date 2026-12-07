@@ -1,0 +1,73 @@
+referencia,nivel,variables,fecha,ventana_meses,eventos,anticipados,antelacion_mediana_dias,falsas_alarmas_meses,meses_sin_evento,tasa_falsas,episodios_falsos,p_permutacion,detalle
+sistema completo,alerta (rojo),hidráulica,publicacion,3,4,2,61.5,30,214,0.14,14,,R0:— R1:— R2:89d R3:34d
+sistema completo,alerta (rojo),hidráulica,publicacion,6,4,2,92.5,29,208,0.139,14,0.363,R0:— R1:— R2:89d R3:96d
+sistema completo,alerta (rojo),hidráulica,publicacion,9,4,3,249.0,27,202,0.134,13,,R0:— R1:253d R2:89d R3:249d
+sistema completo,alerta (rojo),hidráulica,fin_de_mes,3,4,2,40.5,29,215,0.135,14,,R0:— R1:27d R2:— R3:54d
+sistema completo,alerta (rojo),hidráulica,fin_de_mes,6,4,2,71.0,28,208,0.135,13,0.381,R0:— R1:27d R2:— R3:115d
+sistema completo,alerta (rojo),hidráulica,fin_de_mes,9,4,3,199.0,26,202,0.129,13,,R0:— R1:269d R2:199d R3:115d
+sistema completo,alerta (rojo),hidráulica + importación,publicacion,3,4,2,61.5,38,214,0.178,17,,R0:— R1:— R2:89d R3:34d
+sistema completo,alerta (rojo),hidráulica + importación,publicacion,6,4,2,92.5,37,208,0.178,17,0.558,R0:— R1:— R2:89d R3:96d
+sistema completo,alerta (rojo),hidráulica + importación,publicacion,9,4,3,249.0,35,202,0.173,16,,R0:— R1:253d R2:89d R3:249d
+sistema completo,alerta (rojo),hidráulica + importación,fin_de_mes,3,4,2,40.5,37,215,0.172,17,,R0:— R1:27d R2:— R3:54d
+sistema completo,alerta (rojo),hidráulica + importación,fin_de_mes,6,4,2,71.0,36,208,0.173,16,0.558,R0:— R1:27d R2:— R3:115d
+sistema completo,alerta (rojo),hidráulica + importación,fin_de_mes,9,4,3,199.0,34,202,0.168,16,,R0:— R1:269d R2:199d R3:115d
+sistema completo,atención o alerta,hidráulica,publicacion,3,4,2,74.0,79,214,0.369,31,,R0:— R1:— R2:89d R3:59d
+sistema completo,atención o alerta,hidráulica,publicacion,6,4,3,96.0,76,208,0.365,29,0.665,R0:169d R1:— R2:89d R3:96d
+sistema completo,atención o alerta,hidráulica,publicacion,9,4,4,209.0,74,202,0.366,28,,R0:169d R1:253d R2:89d R3:249d
+sistema completo,atención o alerta,hidráulica,fin_de_mes,3,4,4,51.5,78,215,0.363,31,,R0:5d R1:27d R2:76d R3:85d
+sistema completo,atención o alerta,hidráulica,fin_de_mes,6,4,4,102.0,76,208,0.365,30,0.409,R0:128d R1:27d R2:76d R3:176d
+sistema completo,atención o alerta,hidráulica,fin_de_mes,9,4,4,217.5,73,202,0.361,28,,R0:189d R1:269d R2:199d R3:236d
+sistema completo,atención o alerta,hidráulica + importación,publicacion,3,4,2,74.0,91,214,0.425,32,,R0:— R1:— R2:89d R3:59d
+sistema completo,atención o alerta,hidráulica + importación,publicacion,6,4,3,96.0,88,208,0.423,30,0.749,R0:169d R1:— R2:89d R3:96d
+sistema completo,atención o alerta,hidráulica + importación,publicacion,9,4,4,209.0,86,202,0.426,29,,R0:169d R1:253d R2:89d R3:249d
+sistema completo,atención o alerta,hidráulica + importación,fin_de_mes,3,4,4,51.5,90,215,0.419,32,,R0:5d R1:27d R2:76d R3:85d
+sistema completo,atención o alerta,hidráulica + importación,fin_de_mes,6,4,4,102.0,88,208,0.423,31,0.502,R0:128d R1:27d R2:76d R3:176d
+sistema completo,atención o alerta,hidráulica + importación,fin_de_mes,9,4,4,217.5,85,202,0.421,29,,R0:189d R1:269d R2:199d R3:236d
+últimos 3 años,alerta (rojo),hidráulica,publicacion,3,4,3,89.0,51,214,0.238,24,,R0:— R1:92d R2:89d R3:59d
+últimos 3 años,alerta (rojo),hidráulica,publicacion,6,4,4,111.0,48,208,0.231,22,0.116,R0:169d R1:126d R2:89d R3:96d
+últimos 3 años,alerta (rojo),hidráulica,publicacion,9,4,4,251.0,45,202,0.223,22,,R0:169d R1:253d R2:264d R3:249d
+últimos 3 años,alerta (rojo),hidráulica,fin_de_mes,3,4,3,57.0,51,215,0.237,24,,R0:— R1:57d R2:16d R3:85d
+últimos 3 años,alerta (rojo),hidráulica,fin_de_mes,6,4,3,149.0,48,208,0.231,23,0.433,R0:— R1:149d R2:16d R3:176d
+últimos 3 años,alerta (rojo),hidráulica,fin_de_mes,9,4,4,209.0,44,202,0.218,22,,R0:189d R1:269d R2:229d R3:176d
+últimos 3 años,alerta (rojo),hidráulica + importación,publicacion,3,4,3,89.0,59,214,0.276,27,,R0:— R1:92d R2:89d R3:59d
+últimos 3 años,alerta (rojo),hidráulica + importación,publicacion,6,4,4,111.0,56,208,0.269,26,0.177,R0:169d R1:126d R2:89d R3:96d
+últimos 3 años,alerta (rojo),hidráulica + importación,publicacion,9,4,4,251.0,52,202,0.257,25,,R0:199d R1:253d R2:264d R3:249d
+últimos 3 años,alerta (rojo),hidráulica + importación,fin_de_mes,3,4,3,57.0,59,215,0.274,27,,R0:— R1:57d R2:16d R3:85d
+últimos 3 años,alerta (rojo),hidráulica + importación,fin_de_mes,6,4,3,149.0,56,208,0.269,26,0.535,R0:— R1:149d R2:16d R3:176d
+últimos 3 años,alerta (rojo),hidráulica + importación,fin_de_mes,9,4,4,224.0,51,202,0.252,25,,R0:219d R1:269d R2:229d R3:176d
+últimos 3 años,atención o alerta,hidráulica,publicacion,3,4,4,74.0,77,214,0.36,30,,R0:16d R1:92d R2:89d R3:59d
+últimos 3 años,atención o alerta,hidráulica,publicacion,6,4,4,129.5,73,208,0.351,29,0.395,R0:169d R1:163d R2:89d R3:96d
+últimos 3 años,atención o alerta,hidráulica,publicacion,9,4,4,251.0,70,202,0.347,29,,R0:169d R1:253d R2:264d R3:249d
+últimos 3 años,atención o alerta,hidráulica,fin_de_mes,3,4,4,46.5,77,215,0.358,30,,R0:36d R1:57d R2:16d R3:85d
+últimos 3 años,atención o alerta,hidráulica,fin_de_mes,6,4,4,106.0,73,208,0.351,29,0.4,R0:36d R1:180d R2:16d R3:176d
+últimos 3 años,atención o alerta,hidráulica,fin_de_mes,9,4,4,209.0,69,202,0.342,29,,R0:189d R1:269d R2:229d R3:176d
+últimos 3 años,atención o alerta,hidráulica + importación,publicacion,3,4,4,74.0,90,214,0.421,34,,R0:16d R1:92d R2:89d R3:59d
+últimos 3 años,atención o alerta,hidráulica + importación,publicacion,6,4,4,129.5,86,208,0.413,33,0.526,R0:169d R1:163d R2:89d R3:96d
+últimos 3 años,atención o alerta,hidráulica + importación,publicacion,9,4,4,251.0,82,202,0.406,33,,R0:199d R1:253d R2:264d R3:249d
+últimos 3 años,atención o alerta,hidráulica + importación,fin_de_mes,3,4,4,46.5,90,215,0.419,34,,R0:36d R1:57d R2:16d R3:85d
+últimos 3 años,atención o alerta,hidráulica + importación,fin_de_mes,6,4,4,106.0,86,208,0.413,33,0.521,R0:36d R1:180d R2:16d R3:176d
+últimos 3 años,atención o alerta,hidráulica + importación,fin_de_mes,9,4,4,224.0,81,202,0.401,33,,R0:219d R1:269d R2:229d R3:176d
+últimos 5 años,alerta (rojo),hidráulica,publicacion,3,4,2,74.0,33,214,0.154,16,,R0:— R1:— R2:89d R3:59d
+últimos 5 años,alerta (rojo),hidráulica,publicacion,6,4,2,92.5,32,208,0.154,16,0.442,R0:— R1:— R2:89d R3:96d
+últimos 5 años,alerta (rojo),hidráulica,publicacion,9,4,3,249.0,30,202,0.149,15,,R0:— R1:253d R2:89d R3:249d
+últimos 5 años,alerta (rojo),hidráulica,fin_de_mes,3,4,3,27.0,32,215,0.149,16,,R0:— R1:27d R2:16d R3:85d
+últimos 5 años,alerta (rojo),hidráulica,fin_de_mes,6,4,3,27.0,31,208,0.149,15,0.205,R0:— R1:27d R2:16d R3:176d
+últimos 5 años,alerta (rojo),hidráulica,fin_de_mes,9,4,3,199.0,29,202,0.144,15,,R0:— R1:269d R2:199d R3:176d
+últimos 5 años,alerta (rojo),hidráulica + importación,publicacion,3,4,2,74.0,44,214,0.206,21,,R0:— R1:— R2:89d R3:59d
+últimos 5 años,alerta (rojo),hidráulica + importación,publicacion,6,4,2,92.5,43,208,0.207,21,0.674,R0:— R1:— R2:89d R3:96d
+últimos 5 años,alerta (rojo),hidráulica + importación,publicacion,9,4,3,249.0,41,202,0.203,20,,R0:— R1:253d R2:89d R3:249d
+últimos 5 años,alerta (rojo),hidráulica + importación,fin_de_mes,3,4,3,27.0,43,215,0.2,21,,R0:— R1:27d R2:16d R3:85d
+últimos 5 años,alerta (rojo),hidráulica + importación,fin_de_mes,6,4,3,27.0,42,208,0.202,20,0.405,R0:— R1:27d R2:16d R3:176d
+últimos 5 años,alerta (rojo),hidráulica + importación,fin_de_mes,9,4,3,199.0,40,202,0.198,20,,R0:— R1:269d R2:199d R3:176d
+últimos 5 años,atención o alerta,hidráulica,publicacion,3,4,2,74.0,81,214,0.379,31,,R0:— R1:— R2:89d R3:59d
+últimos 5 años,atención o alerta,hidráulica,publicacion,6,4,3,96.0,78,208,0.375,30,0.707,R0:169d R1:— R2:89d R3:96d
+últimos 5 años,atención o alerta,hidráulica,publicacion,9,4,4,209.0,76,202,0.376,29,,R0:169d R1:253d R2:89d R3:249d
+últimos 5 años,atención o alerta,hidráulica,fin_de_mes,3,4,3,76.0,80,215,0.372,32,,R0:— R1:27d R2:76d R3:85d
+últimos 5 años,atención o alerta,hidráulica,fin_de_mes,6,4,4,102.0,78,208,0.375,30,0.395,R0:128d R1:27d R2:76d R3:176d
+últimos 5 años,atención o alerta,hidráulica,fin_de_mes,9,4,4,217.5,75,202,0.371,29,,R0:189d R1:269d R2:199d R3:236d
+últimos 5 años,atención o alerta,hidráulica + importación,publicacion,3,4,2,74.0,96,214,0.449,33,,R0:— R1:— R2:89d R3:59d
+últimos 5 años,atención o alerta,hidráulica + importación,publicacion,6,4,3,96.0,93,208,0.447,32,0.795,R0:169d R1:— R2:89d R3:96d
+últimos 5 años,atención o alerta,hidráulica + importación,publicacion,9,4,4,209.0,91,202,0.45,31,,R0:169d R1:253d R2:89d R3:249d
+últimos 5 años,atención o alerta,hidráulica + importación,fin_de_mes,3,4,3,76.0,95,215,0.442,34,,R0:— R1:27d R2:76d R3:85d
+últimos 5 años,atención o alerta,hidráulica + importación,fin_de_mes,6,4,4,102.0,93,208,0.447,32,0.526,R0:128d R1:27d R2:76d R3:176d
+últimos 5 años,atención o alerta,hidráulica + importación,fin_de_mes,9,4,4,217.5,90,202,0.446,31,,R0:189d R1:269d R2:199d R3:236d
