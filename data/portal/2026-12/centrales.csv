@@ -506,3 +506,49 @@ fecha_captura,pestana,fecha_referencia,grupo,central,energia,unidad
 2026-12-11T15:13:15+00:00,anual,2026-12-09,termica,Térmica,6919.0,GWh
 2026-12-11T15:13:15+00:00,anual,2026-12-09,termica,Gas Natural,726.0,GWh
 2026-12-11T15:13:15+00:00,anual,2026-12-09,termica,Renovable,365.0,GWh
+2026-12-12T05:54:38+00:00,tiempo_real,2026-12-12,hidraulica,Coca Codo,885.0,MWh
+2026-12-12T05:54:38+00:00,tiempo_real,2026-12-12,hidraulica,Paute,405.0,MWh
+2026-12-12T05:54:38+00:00,tiempo_real,2026-12-12,hidraulica,Minas San Francisco,271.0,MWh
+2026-12-12T05:54:38+00:00,tiempo_real,2026-12-12,hidraulica,Sopladora,245.0,MWh
+2026-12-12T05:54:38+00:00,tiempo_real,2026-12-12,hidraulica,San Francisco,156.0,MWh
+2026-12-12T05:54:38+00:00,tiempo_real,2026-12-12,hidraulica,Agoyán,111.0,MWh
+2026-12-12T05:54:38+00:00,tiempo_real,2026-12-12,hidraulica,Delsitanisagua,109.0,MWh
+2026-12-12T05:54:38+00:00,tiempo_real,2026-12-12,termica,Térmica,1174.0,MWh
+2026-12-12T05:54:38+00:00,tiempo_real,2026-12-12,termica,Gas Natural,121.0,MWh
+2026-12-12T05:54:38+00:00,tiempo_real,2026-12-12,termica,Renovable,17.0,MWh
+2026-12-12T05:54:38+00:00,diaria,2026-12-10,hidraulica,Otras Hidro,25701.0,MWh
+2026-12-12T05:54:38+00:00,diaria,2026-12-10,hidraulica,Coca Codo,18750.0,MWh
+2026-12-12T05:54:38+00:00,diaria,2026-12-10,hidraulica,Paute,8990.0,MWh
+2026-12-12T05:54:38+00:00,diaria,2026-12-10,hidraulica,Minas San Francisco,6378.0,MWh
+2026-12-12T05:54:38+00:00,diaria,2026-12-10,hidraulica,Sopladora,5260.0,MWh
+2026-12-12T05:54:38+00:00,diaria,2026-12-10,hidraulica,San Francisco,3296.0,MWh
+2026-12-12T05:54:38+00:00,diaria,2026-12-10,hidraulica,Delsitanisagua,2342.0,MWh
+2026-12-12T05:54:38+00:00,diaria,2026-12-10,hidraulica,Agoyán,2322.0,MWh
+2026-12-12T05:54:38+00:00,diaria,2026-12-10,hidraulica,Mazar,960.0,MWh
+2026-12-12T05:54:38+00:00,diaria,2026-12-10,termica,Térmica,26422.0,MWh
+2026-12-12T05:54:38+00:00,diaria,2026-12-10,termica,Gas Natural,2371.0,MWh
+2026-12-12T05:54:38+00:00,diaria,2026-12-10,termica,Renovable,641.0,MWh
+2026-12-12T05:54:38+00:00,mensual,2026-12-10,hidraulica,Otras Hidro,252504.0,MWh
+2026-12-12T05:54:38+00:00,mensual,2026-12-10,hidraulica,Coca Codo,205297.0,MWh
+2026-12-12T05:54:38+00:00,mensual,2026-12-10,hidraulica,Paute,61327.0,MWh
+2026-12-12T05:54:38+00:00,mensual,2026-12-10,hidraulica,Minas San Francisco,59678.0,MWh
+2026-12-12T05:54:38+00:00,mensual,2026-12-10,hidraulica,San Francisco,39301.0,MWh
+2026-12-12T05:54:38+00:00,mensual,2026-12-10,hidraulica,Sopladora,35900.0,MWh
+2026-12-12T05:54:38+00:00,mensual,2026-12-10,hidraulica,Agoyán,29419.0,MWh
+2026-12-12T05:54:38+00:00,mensual,2026-12-10,hidraulica,Delsitanisagua,28515.0,MWh
+2026-12-12T05:54:38+00:00,mensual,2026-12-10,hidraulica,Mazar,4979.0,MWh
+2026-12-12T05:54:38+00:00,mensual,2026-12-10,termica,Térmica,248769.0,MWh
+2026-12-12T05:54:38+00:00,mensual,2026-12-10,termica,Gas Natural,29682.0,MWh
+2026-12-12T05:54:38+00:00,mensual,2026-12-10,termica,Renovable,4507.0,MWh
+2026-12-12T05:54:38+00:00,anual,2026-12-10,hidraulica,Coca Codo,7749.0,GWh
+2026-12-12T05:54:38+00:00,anual,2026-12-10,hidraulica,Otras Hidro,6909.0,GWh
+2026-12-12T05:54:38+00:00,anual,2026-12-10,hidraulica,Paute,4780.0,GWh
+2026-12-12T05:54:38+00:00,anual,2026-12-10,hidraulica,Sopladora,2487.0,GWh
+2026-12-12T05:54:38+00:00,anual,2026-12-10,hidraulica,San Francisco,1170.0,GWh
+2026-12-12T05:54:38+00:00,anual,2026-12-10,hidraulica,Minas San Francisco,1054.0,GWh
+2026-12-12T05:54:38+00:00,anual,2026-12-10,hidraulica,Delsitanisagua,1030.0,GWh
+2026-12-12T05:54:38+00:00,anual,2026-12-10,hidraulica,Agoyán,866.0,GWh
+2026-12-12T05:54:38+00:00,anual,2026-12-10,hidraulica,Mazar,655.0,GWh
+2026-12-12T05:54:38+00:00,anual,2026-12-10,termica,Térmica,6945.0,GWh
+2026-12-12T05:54:38+00:00,anual,2026-12-10,termica,Gas Natural,728.0,GWh
+2026-12-12T05:54:38+00:00,anual,2026-12-10,termica,Renovable,365.0,GWh
